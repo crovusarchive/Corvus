@@ -505,6 +505,11 @@
   }
   .no-results.hidden{ display:none; }
 
+  /* Note: the floating Crow Status widget's CSS now lives in
+     crow-status.js so it can be added/removed per page from a
+     single file. See the <script src="crow-status.js"> include
+     near the bottom of this document. */
+
   /* ---------- Footer (identical to homepage) ---------- */
   footer{
     border-top: 1px solid var(--line);
@@ -525,11 +530,12 @@
     header{ flex-direction:column; gap: 14px; align-items:flex-start; }
     .detail-row{ flex-direction: column; gap: 2px; }
     .detail-row .detail-value{ text-align: left; }
+    .status-widget{ right: 14px; bottom: 14px; }
   }
 
   @media (prefers-reduced-motion: reduce){
     html{ scroll-behavior: auto; }
-    .archive-card, .archive-inspector, .view-indicator{ transition: none; }
+    .archive-card, .archive-inspector, .view-indicator, .status-dot{ transition: none; animation: none; }
   }
 </style>
 </head>
@@ -540,7 +546,7 @@
     <nav>
       <a href="index.html#about">About</a>
       <a href="index.html#faq">Ask</a>
-      <a href="index.html#status">Status</a>
+      <a href="#status" id="navStatusLink">Status</a>
       <a href="#log" class="current">Archive Log</a>
     </nav>
   </header>
@@ -592,7 +598,7 @@
     <div class="foot-links">
       <a href="index.html#about">About</a>
       <a href="index.html#faq">Ask</a>
-      <a href="index.html#status">Status</a>
+      <a href="#status" id="footStatusLink">Status</a>
       <a href="#log">Archive Log</a>
     </div>
   </footer>
@@ -1028,5 +1034,9 @@
     renderPills();
     renderGrid();
   </script>
+
+  <!-- Crow Status widget: self-contained, only loaded on pages that include it.
+       Edit crow-status.js to update the crow's status everywhere it appears. -->
+  <script src="crow-status.js"></script>
 </body>
 </html>
