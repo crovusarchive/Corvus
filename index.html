@@ -3,256 +3,846 @@
 <head>
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1.0">
-<title>Coming Soon — In Progress</title>
-<meta name="description" content="A new website and apps are under construction. Coming soon.">
+<title>Corvus Archive</title>
+<meta name="description" content="Corvus Archive — a crow's personal hoard of apps, notes, experiments and unfinished ideas.">
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
-<link href="https://fonts.googleapis.com/css2?family=Space+Mono:wght@400;700&family=Inter:wght@400;500;600&display=swap" rel="stylesheet">
+<link href="https://fonts.googleapis.com/css2?family=Space+Grotesk:wght@400;500;700&family=JetBrains+Mono:wght@400;500&family=Inter:wght@400;500;600&display=swap" rel="stylesheet">
 <style>
   :root{
-    --bg: #0a0d14;
-    --bg-deep: #05070c;
-    --grid-line: rgba(148, 163, 184, 0.09);
-    --grid-line-strong: rgba(148, 163, 184, 0.16);
-    --paper: #10151f;
-    --ink: #e2e8f0;
-    --ink-dim: #7a8699;
-    --accent: #3b9eff;
-    --accent-dim: rgba(59, 158, 255, 0.35);
-    --line: #232b38;
-    --mono: 'Space Mono', 'Courier New', monospace;
+    --bg: #0a0b0d;
+    --bg-deep: #050506;
+    --panel: #15171b;
+    --panel-raised: #1b1e23;
+    --line: #262930;
+    --ink: #e9eaed;
+    --ink-dim: #8b8f98;
+    --ink-faint: #565a63;
+    --accent: #4a9eff;
+    --accent-dim: rgba(74, 158, 255, 0.25);
+    --accent-glow: rgba(74, 158, 255, 0.15);
+    --display: 'Space Grotesk', sans-serif;
+    --mono: 'JetBrains Mono', 'Courier New', monospace;
     --sans: 'Inter', -apple-system, BlinkMacSystemFont, sans-serif;
   }
 
   *{ margin:0; padding:0; box-sizing:border-box; }
 
-  html, body{
-    height:100%;
+  html{ scroll-behavior: smooth; }
+
+  body{
     background: var(--bg);
     color: var(--ink);
     font-family: var(--sans);
     overflow-x: hidden;
+    background-image: radial-gradient(ellipse 900px 500px at 50% 0%, var(--accent-glow), transparent 60%);
+    background-repeat: no-repeat;
   }
 
-  body{
-    position:relative;
-    min-height:100vh;
-    display:flex;
-    flex-direction:column;
-    justify-content:space-between;
-    background-image:
-      radial-gradient(ellipse 1000px 600px at 50% 32%, rgba(59,158,255,0.10), transparent 60%),
-      linear-gradient(180deg, var(--bg-deep), var(--bg) 45%, var(--bg-deep));
-    background-size: 100% 100%, 100% 100%;
-    background-position: 0 0, 0 0;
+  a{ color: inherit; }
+
+  ::selection{ background: var(--accent-dim); color: var(--ink); }
+
+  /* ---------- Crow Notice modal ---------- */
+  .notice-overlay{
+    position: fixed; inset: 0; z-index: 100;
+    background: rgba(5,5,6,0.82);
+    backdrop-filter: blur(4px);
+    display:flex; align-items:center; justify-content:center;
+    padding: 20px;
+    transition: opacity 0.3s ease;
+  }
+  .notice-overlay.hidden{ opacity:0; pointer-events:none; }
+
+  .notice-card{
+    background: var(--panel);
+    border: 1px solid var(--line);
+    border-radius: 10px;
+    max-width: 460px;
+    width: 100%;
+    padding: 28px 26px 24px;
+    position: relative;
+    box-shadow: 0 20px 60px rgba(0,0,0,0.5);
+    transform: translateY(0);
+    animation: rise 0.4s ease;
+  }
+  @keyframes rise{
+    from{ opacity:0; transform: translateY(14px); }
+    to{ opacity:1; transform: translateY(0); }
   }
 
+  .notice-card .kicker{
+    font-family: var(--mono);
+    font-size: 11px;
+    letter-spacing: 0.12em;
+    text-transform: uppercase;
+    color: var(--accent);
+    display:flex; align-items:center; gap:8px;
+    margin-bottom: 14px;
+  }
+  .notice-card .kicker .feather{ font-size: 13px; }
+
+  .notice-card h2{
+    font-family: var(--display);
+    font-size: 1.4rem;
+    margin-bottom: 12px;
+    line-height:1.3;
+  }
+
+  .notice-card p{
+    color: var(--ink-dim);
+    font-size: 0.92rem;
+    line-height: 1.6;
+    margin-bottom: 10px;
+  }
+
+  .notice-card p strong{ color: var(--ink); font-weight: 600; }
+
+  .notice-actions{
+    margin-top: 20px;
+    display:flex; justify-content:flex-end;
+  }
+
+  .btn{
+    font-family: var(--mono);
+    font-size: 12px;
+    letter-spacing: 0.05em;
+    background: var(--accent);
+    color: #04101f;
+    border: none;
+    padding: 10px 18px;
+    border-radius: 6px;
+    cursor: pointer;
+    font-weight: 500;
+    transition: transform 0.15s ease, box-shadow 0.15s ease;
+  }
+  .btn:hover{ transform: translateY(-1px); box-shadow: 0 6px 18px var(--accent-dim); }
+  .btn:focus-visible{ outline: 2px solid var(--accent); outline-offset: 3px; }
+
+  /* ---------- Header ---------- */
   header{
-    position:relative;
-    z-index:2;
-    display:flex;
-    justify-content:space-between;
-    align-items:center;
-    padding: 28px clamp(20px, 5vw, 56px) 0;
+    display:flex; justify-content:space-between; align-items:center;
+    padding: 26px clamp(20px, 5vw, 56px);
     font-family: var(--mono);
     font-size: 12px;
     letter-spacing: 0.08em;
     color: var(--ink-dim);
   }
 
-  header .tag{
-    border: 1px solid var(--line);
-    padding: 5px 10px;
-    border-radius: 3px;
-    color: var(--accent);
-    display:flex;
-    align-items:center;
-    gap:7px;
+  .brand{
+    display:flex; align-items:center; gap:10px;
+    color: var(--ink);
+    font-family: var(--display);
+    font-weight: 700;
+    font-size: 15px;
+    letter-spacing: 0.02em;
   }
+  .brand .crow-mark{ font-size: 18px; }
 
-  header .tag .dot{
-    width:6px; height:6px;
-    border-radius:50%;
-    background: var(--accent);
-    box-shadow: 0 0 8px var(--accent);
-    animation: pulse 2s ease-in-out infinite;
+  header nav{ display:flex; gap: 22px; }
+  header nav a{
+    text-decoration:none; color: var(--ink-dim);
+    transition: color 0.15s ease;
   }
-  @keyframes pulse{
-    0%, 100%{ opacity:1; }
-    50%{ opacity:0.35; }
-  }
+  header nav a:hover{ color: var(--accent); }
 
+  /* ---------- Hero ---------- */
   main{
-    position:relative;
-    z-index:2;
-    flex:1;
+    padding: 0 clamp(20px, 5vw, 56px);
+  }
+
+  .hero{
+    min-height: 78vh;
     display:flex;
     flex-direction:column;
     align-items:center;
     justify-content:center;
     text-align:center;
-    padding: 40px 20px;
+    position:relative;
+    padding: 40px 0 60px;
+  }
+
+  .crow-perch{
+    position:relative;
+    margin-bottom: 22px;
+    animation: bob 4.5s ease-in-out infinite;
+  }
+  @keyframes bob{
+    0%,100%{ transform: translateY(0); }
+    50%{ transform: translateY(-6px); }
+  }
+
+  .crow-perch svg{ width: 108px; height: auto; display:block; }
+
+  .crow-emoji{
+    font-size: 88px;
+    line-height: 1;
+    display:block;
+    filter: drop-shadow(0 6px 22px rgba(74,158,255,0.25));
+  }
+
+  .shiny{
+    position:absolute;
+    font-size: 15px;
+    opacity: 0.85;
+    filter: drop-shadow(0 0 6px rgba(74,158,255,0.35));
+    transition: transform 0.25s ease;
+    cursor: default;
+  }
+  .shiny:hover{ transform: scale(1.3) rotate(-8deg); }
+  .shiny.s1{ top: -6px; left: -34px; animation: twinkle 3s ease-in-out infinite; }
+  .shiny.s2{ top: 6px; right: -40px; animation: twinkle 3s ease-in-out infinite 0.7s; }
+  .shiny.s3{ bottom: -10px; left: -12px; animation: twinkle 3s ease-in-out infinite 1.4s; }
+  @keyframes twinkle{
+    0%,100%{ opacity: 0.55; }
+    50%{ opacity: 1; }
   }
 
   .eyebrow{
     font-family: var(--mono);
     font-size: 12px;
-    letter-spacing: 0.25em;
+    letter-spacing: 0.2em;
     text-transform: uppercase;
     color: var(--accent);
-    margin-bottom: 22px;
-    position:relative;
-    display:inline-flex;
-    align-items:center;
-    gap: 12px;
-  }
-  .eyebrow::before, .eyebrow::after{
-    content:"";
-    width: 28px;
-    height: 1px;
-    background: var(--accent-dim);
+    margin-bottom: 18px;
   }
 
   h1{
-    font-family: var(--mono);
-    font-weight:700;
-    font-size: clamp(2.6rem, 9vw, 6.2rem);
-    line-height: 0.95;
+    font-family: var(--display);
+    font-weight: 700;
+    font-size: clamp(2.4rem, 7vw, 4.4rem);
+    line-height: 1.05;
     letter-spacing: -0.01em;
-    color: var(--ink);
-    text-transform: uppercase;
-    position:relative;
-    display:inline-block;
   }
 
-  h1 .soon{
-    color: var(--accent);
-    position:relative;
-  }
+  h1 .dim{ color: var(--ink-faint); }
 
-  h1 .soon::after{
-    content:"";
-    position:absolute;
-    left:2%;
-    right:2%;
-    bottom:-0.08em;
-    height: 1px;
-    background: repeating-linear-gradient(90deg, var(--accent) 0, var(--accent) 6px, transparent 6px, transparent 11px);
-    opacity: 0.7;
-  }
-
-  .sub{
-    margin-top: 26px;
-    max-width: 540px;
-    font-size: clamp(0.95rem, 1.6vw, 1.08rem);
-    line-height: 1.65;
+  .hero-sub{
+    margin-top: 22px;
+    max-width: 560px;
     color: var(--ink-dim);
+    font-size: clamp(0.98rem, 1.6vw, 1.08rem);
+    line-height: 1.7;
   }
 
-  .sub strong{
-    color: var(--ink);
-    font-weight: 600;
+  .hero-sub strong{ color: var(--ink); font-weight: 600; }
+
+  .hero-line{
+    margin-top: 8px;
+    font-family: var(--mono);
+    font-size: 0.85rem;
+    color: var(--ink-faint);
   }
 
-  .coords{
-    margin-top: 34px;
+  .scroll-hint{
+    margin-top: 42px;
     font-family: var(--mono);
     font-size: 11px;
+    color: var(--ink-faint);
     letter-spacing: 0.1em;
-    color: var(--ink-dim);
-    opacity: 0.8;
+    display:flex; flex-direction:column; align-items:center; gap:6px;
+  }
+  .scroll-hint .arrow{ animation: dip 1.8s ease-in-out infinite; }
+  @keyframes dip{
+    0%,100%{ transform: translateY(0); opacity:0.5; }
+    50%{ transform: translateY(5px); opacity:1; }
   }
 
-  footer{
-    position:relative;
-    z-index:2;
+  /* ---------- About the Crow ---------- */
+  .about{
+    max-width: 880px;
+    margin: 40px auto 100px;
+    padding-top: 60px;
     border-top: 1px solid var(--line);
-    background: rgba(16, 29, 51, 0.55);
-    backdrop-filter: blur(6px);
   }
 
-  .titleblock{
-    display:grid;
-    grid-template-columns: repeat(4, 1fr);
-    max-width: 1100px;
-    margin: 0 auto;
+  .section-label{
     font-family: var(--mono);
     font-size: 11px;
-    letter-spacing: 0.06em;
-    color: var(--ink-dim);
-  }
-
-  .titleblock div{
-    padding: 16px clamp(16px, 4vw, 32px);
-    border-left: 1px solid var(--line);
-  }
-  .titleblock div:first-child{ border-left: none; }
-
-  .titleblock .label{
-    display:block;
-    color: var(--accent);
-    font-size: 9px;
+    letter-spacing: 0.16em;
     text-transform: uppercase;
-    letter-spacing: 0.14em;
-    margin-bottom: 5px;
+    color: var(--accent);
+    margin-bottom: 16px;
+    display:block;
   }
 
-  .titleblock .value{
+  .about h2{
+    font-family: var(--display);
+    font-size: clamp(1.6rem, 3.4vw, 2.2rem);
+    margin-bottom: 28px;
+    max-width: 520px;
+  }
+
+  .about-grid{
+    display:grid;
+    grid-template-columns: 1fr 1fr;
+    gap: 14px;
+    margin-top: 10px;
+  }
+
+  .trait-card{
+    background: var(--panel);
+    border: 1px solid var(--line);
+    border-radius: 8px;
+    padding: 18px 20px;
+    transition: border-color 0.2s ease, transform 0.2s ease;
+  }
+  .trait-card:hover{
+    border-color: var(--accent-dim);
+    transform: translateY(-2px);
+  }
+
+  .trait-card .trait-icon{
+    font-size: 18px;
+    margin-bottom: 10px;
+    display:block;
+  }
+
+  .trait-card h3{
+    font-family: var(--sans);
+    font-size: 0.98rem;
+    font-weight: 600;
+    margin-bottom: 6px;
     color: var(--ink);
   }
 
-  @media (max-width: 720px){
-    .titleblock{ grid-template-columns: repeat(2, 1fr); }
-    .titleblock div{ border-left: none; border-top: 1px solid var(--line); }
-    .titleblock div:nth-child(1), .titleblock div:nth-child(2){ border-top:none; }
+  .trait-card p{
+    font-size: 0.86rem;
+    color: var(--ink-dim);
+    line-height: 1.55;
   }
+
+  .about-note{
+    margin-top: 28px;
+    font-family: var(--mono);
+    font-size: 0.83rem;
+    color: var(--ink-faint);
+    line-height: 1.7;
+    border-left: 2px solid var(--accent-dim);
+    padding-left: 16px;
+  }
+
+  @media (max-width: 640px){
+    .about-grid{ grid-template-columns: 1fr; }
+    header{ flex-direction:column; gap: 14px; align-items:flex-start; }
+    .status-widget{ right: 14px; bottom: 14px; }
+  }
+
+  /* ---------- Ask the Crow (FAQ) ---------- */
+  .faq{
+    max-width: 880px;
+    margin: 0 auto 100px;
+    padding-top: 60px;
+    border-top: 1px solid var(--line);
+  }
+
+  .faq h2{
+    font-family: var(--display);
+    font-size: clamp(1.6rem, 3.4vw, 2.2rem);
+    margin-bottom: 28px;
+    max-width: 520px;
+  }
+
+  .faq-list{
+    display:flex;
+    flex-direction: column;
+    gap: 10px;
+  }
+
+  .faq-item{
+    background: var(--panel);
+    border: 1px solid var(--line);
+    border-radius: 8px;
+    overflow: hidden;
+    transition: border-color 0.2s ease;
+  }
+  .faq-item:hover{ border-color: var(--accent-dim); }
+
+  .faq-question{
+    width: 100%;
+    background: none;
+    border: none;
+    text-align: left;
+    color: var(--ink);
+    font-family: var(--sans);
+    font-size: 0.96rem;
+    font-weight: 600;
+    padding: 16px 20px;
+    display:flex;
+    align-items:center;
+    justify-content:space-between;
+    gap: 16px;
+    cursor: pointer;
+  }
+  .faq-question:focus-visible{ outline: 2px solid var(--accent); outline-offset: -2px; }
+
+  .faq-question .faq-mark{
+    font-family: var(--mono);
+    color: var(--accent);
+    font-size: 14px;
+    flex-shrink: 0;
+    transition: transform 0.25s ease;
+  }
+
+  .faq-item.open .faq-question .faq-mark{ transform: rotate(45deg); }
+
+  .faq-answer{
+    max-height: 0;
+    overflow: hidden;
+    transition: max-height 0.3s ease, opacity 0.25s ease;
+    opacity: 0;
+  }
+
+  .faq-item.open .faq-answer{ opacity: 1; }
+
+  .faq-answer-inner{
+    padding: 0 20px 18px;
+    color: var(--ink-dim);
+    font-size: 0.88rem;
+    line-height: 1.7;
+  }
+
+  .faq-answer-inner p{ margin-bottom: 8px; }
+  .faq-answer-inner p:last-child{ margin-bottom: 0; }
+
+  /* ---------- Crow Status (floating widget, bottom-right) ---------- */
+  .status-widget{
+    position: fixed;
+    right: clamp(16px, 4vw, 32px);
+    bottom: clamp(16px, 4vw, 32px);
+    z-index: 60;
+    display:flex;
+    flex-direction: column;
+    align-items: flex-end;
+    gap: 12px;
+  }
+
+  .status-toggle{
+    width: 52px;
+    height: 52px;
+    border-radius: 50%;
+    background: var(--panel);
+    border: 1px solid var(--line);
+    color: var(--ink);
+    font-size: 22px;
+    display:flex;
+    align-items:center;
+    justify-content:center;
+    cursor: pointer;
+    box-shadow: 0 10px 30px rgba(0,0,0,0.45);
+    transition: border-color 0.2s ease, transform 0.2s ease;
+  }
+  .status-toggle:hover{ border-color: var(--accent-dim); transform: translateY(-2px); }
+  .status-toggle:focus-visible{ outline: 2px solid var(--accent); outline-offset: 3px; }
+
+  .status-toggle .status-dot{
+    position:absolute;
+    width: 8px; height: 8px;
+    border-radius: 50%;
+    background: var(--accent);
+    box-shadow: 0 0 8px var(--accent);
+    transform: translate(16px, -16px);
+    animation: pulse 2s ease-in-out infinite;
+  }
+
+  .status-panel{
+    width: min(300px, 80vw);
+    background: var(--panel);
+    border: 1px solid var(--line);
+    border-radius: 10px;
+    padding: 18px 20px;
+    box-shadow: 0 20px 60px rgba(0,0,0,0.5);
+    transform-origin: bottom right;
+    transform: scale(0.94) translateY(6px);
+    opacity: 0;
+    pointer-events: none;
+    transition: transform 0.18s ease, opacity 0.18s ease;
+  }
+
+  .status-widget.open .status-panel{
+    transform: scale(1) translateY(0);
+    opacity: 1;
+    pointer-events: auto;
+  }
+
+  .status-panel h3{
+    font-family: var(--display);
+    font-size: 1rem;
+    margin-bottom: 2px;
+  }
+
+  .status-panel .status-sub{
+    font-family: var(--mono);
+    font-size: 0.75rem;
+    color: var(--ink-faint);
+    margin-bottom: 14px;
+  }
+
+  .status-row{
+    display:flex;
+    align-items:center;
+    justify-content:space-between;
+    gap: 16px;
+    padding: 9px 0;
+    border-bottom: 1px solid var(--line);
+    font-size: 0.84rem;
+  }
+  .status-row:last-child{ border-bottom: none; }
+
+  .status-row .status-label{
+    font-family: var(--mono);
+    font-size: 0.72rem;
+    letter-spacing: 0.06em;
+    text-transform: uppercase;
+    color: var(--ink-faint);
+  }
+
+  .status-row .status-value{
+    color: var(--ink);
+    text-align: right;
+    font-weight: 500;
+  }
+
+  .status-row .status-value.meter{
+    font-family: var(--mono);
+    color: var(--accent);
+    letter-spacing: 0.05em;
+  }
+
+  .status-note{
+    margin-top: 14px;
+    font-family: var(--mono);
+    font-size: 0.76rem;
+    color: var(--ink-faint);
+    line-height: 1.6;
+    border-left: 2px solid var(--accent-dim);
+    padding-left: 12px;
+  }
+
+  @keyframes pulse{
+    0%, 100%{ opacity:1; }
+    50%{ opacity:0.35; }
+  }
+
+  /* ---------- Footer ---------- */
+  footer{
+    border-top: 1px solid var(--line);
+    padding: 24px clamp(20px, 5vw, 56px) 30px;
+    display:flex; justify-content:space-between; align-items:center;
+    font-family: var(--mono);
+    font-size: 11px;
+    color: var(--ink-faint);
+    letter-spacing: 0.06em;
+    flex-wrap: wrap;
+    gap: 10px;
+  }
+
+  footer .foot-links{ display:flex; gap: 18px; }
+  footer .foot-links a{ text-decoration:none; color: var(--ink-faint); transition: color 0.15s ease; }
+  footer .foot-links a:hover{ color: var(--accent); }
 
   @media (prefers-reduced-motion: reduce){
-    header .tag .dot{ animation: none; }
+    .crow-perch, .shiny, .scroll-hint .arrow, .status-dot{ animation: none; }
+    html{ scroll-behavior: auto; }
   }
 </style>
 </head>
 <body>
 
+  <!-- Crow Notice -->
+  <div class="notice-overlay" id="noticeOverlay">
+    <div class="notice-card" role="dialog" aria-modal="true" aria-labelledby="noticeTitle">
+      <div class="kicker"><span class="feather">🪶</span> Crow Notice</div>
+      <h2 id="noticeTitle">Before you dig through my hoard —</h2>
+      <p>This is a <strong>personal archive</strong>, not a company. There's one crow behind it, and it does not have a legal department.</p>
+      <p>Expect jokes, a bit of made-up lore, and a crow that talks about itself in the third person sometimes. Please don't take any of that too seriously.</p>
+      <p>What <strong>is</strong> taken seriously: your privacy, and the apps themselves. Those are built with actual care, even if the copy around them is not.</p>
+      <div class="notice-actions">
+        <button class="btn" id="noticeDismiss">Fine, let me in →</button>
+      </div>
+    </div>
+  </div>
+
   <header>
-    <span>PROJECT — UNTITLED</span>
-    <span class="tag"><span class="dot"></span>IN PROGRESS</span>
+    <div class="brand"><span class="crow-mark" aria-hidden="true">🐦‍⬛</span> Corvus Archive</div>
+    <nav>
+      <a href="#about">About</a>
+      <a href="#faq">Ask</a>
+      <a href="#status" id="navStatusLink">Status</a>
+      <a href="#hoard">Hoard</a>
+      <a href="#notes">Notes</a>
+    </nav>
   </header>
 
   <main>
-    <div class="eyebrow">Under construction</div>
-    <h1>Coming<br><span class="soon">Soon</span></h1>
-    <p class="sub">
-      I'm building a new <strong>website and a set of apps</strong> from the ground up.
-      Right now it's sketches, scaffolding, and late nights — but it's taking shape.
-    </p>
-    <p class="coords">STATUS: BUILDING · REV. 0.1 · NO ETA YET</p>
+    <section class="hero">
+      <div class="crow-perch">
+        <span class="shiny s1">💎</span>
+        <span class="shiny s2">🔑</span>
+        <span class="shiny s3">⚙️</span>
+        <span class="crow-emoji" aria-label="crow">🐦‍⬛</span>
+      </div>
+
+      <div class="eyebrow">Personal archive · est. now</div>
+      <h1>Welcome to<br><span class="dim">Corvus</span> Archive.</h1>
+      <p class="hero-sub">Yes. I'm a crow. <strong>This archive holds random projects, useful apps, unfinished ideas, documentation, and whatever shiny things I happened to collect along the way.</strong></p>
+      <p class="hero-line">Nothing here is polished on purpose. Some of it just ended up that way.</p>
+
+      <div class="scroll-hint">
+        <span>keep scrolling, it's fine</span>
+        <span class="arrow">↓</span>
+      </div>
+    </section>
+
+    <section class="about" id="about">
+      <span class="section-label">Field notes</span>
+      <h2>About the crow, not a résumé.</h2>
+
+      <div class="about-grid">
+        <div class="trait-card">
+          <span class="trait-icon">🪫</span>
+          <h3>Professionally lazy</h3>
+          <p>Will spend three hours automating a task that takes two minutes, then call it a system.</p>
+        </div>
+        <div class="trait-card">
+          <span class="trait-icon">✨</span>
+          <h3>Easily distracted by shiny things</h3>
+          <p>Half of this archive exists because something caught the light and I had to go build it.</p>
+        </div>
+        <div class="trait-card">
+          <span class="trait-icon">📂</span>
+          <h3>Hoards unfinished ideas</h3>
+          <p>Some projects here are done. Most are "done for now." A few are just a folder name and a dream.</p>
+        </div>
+        <div class="trait-card">
+          <span class="trait-icon">🙃</span>
+          <h3>Self-deprecating by default</h3>
+          <p>I will make fun of my own code before you get the chance to. It's faster that way.</p>
+        </div>
+        <div class="trait-card">
+          <span class="trait-icon">🎯</span>
+          <h3>Actually serious about the apps</h3>
+          <p>The jokes stop at the door of anything you'll actually use. Those get real testing and real care.</p>
+        </div>
+        <div class="trait-card">
+          <span class="trait-icon">🐦‍⬛</span>
+          <h3>Corvid, not corporate</h3>
+          <p>No mission statement. No roadmap slide. Just a bird that likes building things and keeping them.</p>
+        </div>
+      </div>
+
+      <p class="about-note">// this section is expandable — more traits, more nonsense, and eventually a proper "hoard" gallery will land here in later versions.</p>
+    </section>
+
+    <!-- Ask the Crow: world-building FAQ, not a support page -->
+    <section class="faq" id="faq">
+      <span class="section-label">Ask the crow</span>
+      <h2>Questions people actually ask.</h2>
+      <div class="faq-list" id="faqList"><!-- items rendered by script.js logic below --></div>
+    </section>
   </main>
 
+  <!-- Crow Status: floating widget, bottom-right. Closed by default, shows everything when open. -->
+  <div class="status-widget" id="statusWidget">
+    <div class="status-panel" id="statusPanel">
+      <h3>Crow status</h3>
+      <p class="status-sub">// updated whenever the crow remembers to.</p>
+      <div id="statusBoard"><!-- rows rendered from crowConfig --></div>
+      <p class="status-note" id="statusNote"><!-- optional thought line, rendered if present --></p>
+    </div>
+    <button class="status-toggle" id="statusToggle" aria-expanded="false" aria-controls="statusPanel" aria-label="Toggle crow status">
+      <span class="status-dot" aria-hidden="true"></span>
+      <span aria-hidden="true">🐦‍⬛</span>
+    </button>
+  </div>
+
   <footer>
-    <div class="titleblock">
-      <div>
-        <span class="label">Drawn by</span>
-        <span class="value">Solo build</span>
-      </div>
-      <div>
-        <span class="label">Scale</span>
-        <span class="value">One person, big plans</span>
-      </div>
-      <div>
-        <span class="label">Sheet</span>
-        <span class="value">01 of many</span>
-      </div>
-      <div>
-        <span class="label">Date</span>
-        <span class="value" id="today"></span>
-      </div>
+    <span>© <span id="year"></span> Corvus Archive — one crow, no investors</span>
+    <div class="foot-links">
+      <a href="#about">About</a>
+      <a href="#faq">Ask</a>
+      <a href="#status" id="footStatusLink">Status</a>
+      <a href="#hoard">Hoard</a>
+      <a href="#notes">Notes</a>
     </div>
   </footer>
 
   <script>
-    document.getElementById('today').textContent = new Date().toLocaleDateString('en-US', {
-      year: 'numeric', month: 'short', day: '2-digit'
+    document.getElementById('year').textContent = new Date().getFullYear();
+
+    const overlay = document.getElementById('noticeOverlay');
+    const dismiss = document.getElementById('noticeDismiss');
+
+    function closeNotice(){
+      overlay.classList.add('hidden');
+      try{ sessionStorage.setItem('corvus-notice-seen', '1'); }catch(e){}
+    }
+
+    let seen = false;
+    try{ seen = sessionStorage.getItem('corvus-notice-seen') === '1'; }catch(e){}
+    if(seen){ overlay.classList.add('hidden'); }
+
+    dismiss.addEventListener('click', closeNotice);
+    overlay.addEventListener('click', (e) => { if(e.target === overlay) closeNotice(); });
+    document.addEventListener('keydown', (e) => { if(e.key === 'Escape') closeNotice(); });
+
+    /* ================================
+       Ask the Crow — FAQ content + accordion
+       (edit faqData to add/remove questions, UI updates itself)
+    ================================ */
+    const faqData = [
+      { q: "Are you actually a crow?", a: ["Legally? Probably not.", "Emotionally? Very much yes."] },
+      { q: "Why is everything unfinished?", a: ["Ideas reproduce much faster than motivation. The crow accepted this long ago.", "Some projects take days. Some take years. Some become permanent decorations inside the archive."] },
+      { q: "Why do you collect shiny things?", a: ["Nobody really knows. Sometimes it's an interesting project. Sometimes it's a random idea. Sometimes it's a piece of code that looked useful three months ago.", "Everything eventually ends up somewhere inside the archive."] },
+      { q: "Why are the apps so serious?", a: ["Because jokes stop at the entrance.", "The archive is playful. The apps solve real problems. If someone trusts the crow enough to use an app, it deserves proper design, proper testing and proper privacy."] },
+      { q: "Why no SEO?", a: ["The crow believes interesting things eventually get discovered.", "Also... the crow is a little lazy."] },
+      { q: "Why no cookies?", a: ["The crow ate them.", "Seriously though — this website itself avoids cookies whenever possible. If a future app requires cookies for login or preferences, it will explain exactly why before using them."] },
+      { q: "Why do you keep pecking AI?", a: ["The AI knows what it did.", "No further questions."] },
+      { q: "Will this archive ever be finished?", a: ["Hopefully not.", "If the archive is finished, that probably means the crow stopped learning."] },
+      { q: "Can I use your apps?", a: ["Absolutely. That's what they're built for.", "The archive is personal. The tools are meant to be useful."] },
+      { q: "Can I copy your ideas?", a: ["Ideas are meant to inspire people.", "Copying is easy. Building something meaningful with them is the difficult part."] }
+    ];
+
+    function renderFaq(){
+      const list = document.getElementById('faqList');
+      if(!list) return;
+      list.innerHTML = '';
+
+      faqData.forEach((item, i) => {
+        const wrap = document.createElement('div');
+        wrap.className = 'faq-item';
+
+        const btnId = `faq-q-${i}`;
+        const panelId = `faq-a-${i}`;
+
+        wrap.innerHTML = `
+          <button class="faq-question" id="${btnId}" aria-expanded="false" aria-controls="${panelId}">
+            <span>${item.q}</span>
+            <span class="faq-mark" aria-hidden="true">+</span>
+          </button>
+          <div class="faq-answer" id="${panelId}" role="region" aria-labelledby="${btnId}">
+            <div class="faq-answer-inner">
+              ${item.a.map(line => `<p>${line}</p>`).join('')}
+            </div>
+          </div>
+        `;
+
+        const question = wrap.querySelector('.faq-question');
+        const answer = wrap.querySelector('.faq-answer');
+
+        question.addEventListener('click', () => {
+          const isOpen = wrap.classList.contains('open');
+          wrap.classList.toggle('open', !isOpen);
+          question.setAttribute('aria-expanded', String(!isOpen));
+          answer.style.maxHeight = !isOpen ? answer.scrollHeight + 'px' : '';
+        });
+
+        list.appendChild(wrap);
+      });
+    }
+    renderFaq();
+
+    /* ================================
+       Crow Status — rendered entirely from crowConfig.
+       Add/remove/empty a property and the matching row
+       appears or disappears automatically. This object is
+       written to be reusable elsewhere on the site later.
+    ================================ */
+    const crowConfig = {
+      name: "The Crow - Corvus",
+      status: "Collecting shiny things.",
+      mood: "Curious",
+      project: "Corvus Archive",
+      obsession: "Origami",
+      energy: "■■■□□",
+      coffee: "■□□□□",
+      archive: "Growing",
+      thought: "One more project won't hurt.",
+      version: "0.1.0",
+      objects: 1
+    };
+
+    // Maps crowConfig keys to their display label and whether they render as a meter (mono/accent)
+    const statusFields = [
+      { key: "status",   label: "Current status" },
+      { key: "mood",      label: "Mood" },
+      { key: "project",   label: "Current project" },
+      { key: "obsession", label: "Current obsession" },
+      { key: "energy",    label: "Energy",  meter: true },
+      { key: "coffee",    label: "Coffee level", meter: true },
+      { key: "archive",   label: "Archive state" },
+      { key: "version",   label: "Archive version" },
+      { key: "objects",   label: "Objects stored" }
+    ];
+
+    function renderStatus(config){
+      const board = document.getElementById('statusBoard');
+      const note = document.getElementById('statusNote');
+      if(!board) return;
+      board.innerHTML = '';
+
+      statusFields.forEach(field => {
+        const value = config[field.key];
+        // empty/missing values simply don't render a row
+        if(value === undefined || value === null || value === '') return;
+
+        const row = document.createElement('div');
+        row.className = 'status-row';
+        row.innerHTML = `
+          <span class="status-label">${field.label}</span>
+          <span class="status-value${field.meter ? ' meter' : ''}">${value}</span>
+        `;
+        board.appendChild(row);
+      });
+
+      if(note){
+        if(config.thought){
+          note.textContent = `// today's thought: "${config.thought}"`;
+          note.style.display = '';
+        } else {
+          note.style.display = 'none';
+        }
+      }
+    }
+    renderStatus(crowConfig);
+
+    /* ================================
+       Crow Status widget — open/close behaviour.
+       Panel only shows content while open.
+    ================================ */
+    const statusWidget = document.getElementById('statusWidget');
+    const statusToggle = document.getElementById('statusToggle');
+
+    function openStatus(){
+      statusWidget.classList.add('open');
+      statusToggle.setAttribute('aria-expanded', 'true');
+    }
+    function closeStatus(){
+      statusWidget.classList.remove('open');
+      statusToggle.setAttribute('aria-expanded', 'false');
+    }
+    function toggleStatus(){
+      statusWidget.classList.contains('open') ? closeStatus() : openStatus();
+    }
+
+    statusToggle.addEventListener('click', toggleStatus);
+
+    document.addEventListener('click', (e) => {
+      if(statusWidget.classList.contains('open') && !statusWidget.contains(e.target)){
+        closeStatus();
+      }
+    });
+    document.addEventListener('keydown', (e) => { if(e.key === 'Escape') closeStatus(); });
+
+    // Nav / footer "Status" links open the widget instead of scrolling to a removed section
+    ['navStatusLink', 'footStatusLink'].forEach(id => {
+      const link = document.getElementById(id);
+      if(link){
+        link.addEventListener('click', (e) => {
+          e.preventDefault();
+          openStatus();
+        });
+      }
     });
   </script>
 </body>
