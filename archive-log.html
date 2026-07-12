@@ -1,0 +1,1032 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Archive Log — Corvus Archive</title>
+<meta name="description" content="Archive Log — the crow's catalogue of every idea, experiment, app, project, note and unfinished thought.">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Space+Grotesk:wght@400;500;700&family=JetBrains+Mono:wght@400;500&family=Inter:wght@400;500;600&display=swap" rel="stylesheet">
+<style>
+  /* =====================================================
+     Root tokens — copied verbatim from the Corvus Archive
+     homepage so this page inherits the same identity.
+  ===================================================== */
+  :root{
+    --bg: #0a0b0d;
+    --bg-deep: #050506;
+    --panel: #15171b;
+    --panel-raised: #1b1e23;
+    --line: #262930;
+    --ink: #e9eaed;
+    --ink-dim: #8b8f98;
+    --ink-faint: #565a63;
+    --accent: #4a9eff;
+    --accent-dim: rgba(74, 158, 255, 0.25);
+    --accent-glow: rgba(74, 158, 255, 0.15);
+    --display: 'Space Grotesk', sans-serif;
+    --mono: 'JetBrains Mono', 'Courier New', monospace;
+    --sans: 'Inter', -apple-system, BlinkMacSystemFont, sans-serif;
+
+    /* Status palette — same desaturated, low-contrast logic as the
+       rest of the site. No status gets a "bright" color; each is a
+       muted tint that still reads clearly against --panel. */
+    --status-thinking: #8b8f98;
+    --status-thinking-bg: rgba(139, 143, 152, 0.12);
+    --status-planning: #7c9cbf;
+    --status-planning-bg: rgba(124, 156, 191, 0.12);
+    --status-building: #4a9eff;
+    --status-building-bg: rgba(74, 158, 255, 0.12);
+    --status-documenting: #b3a369;
+    --status-documenting-bg: rgba(179, 163, 105, 0.12);
+    --status-catalogued: #6fae8f;
+    --status-catalogued-bg: rgba(111, 174, 143, 0.12);
+    --status-archived: #565a63;
+    --status-archived-bg: rgba(86, 90, 99, 0.16);
+    --status-misplaced: #b3676f;
+    --status-misplaced-bg: rgba(179, 103, 111, 0.12);
+  }
+
+  *{ margin:0; padding:0; box-sizing:border-box; }
+  html{ scroll-behavior: smooth; }
+
+  body{
+    background: var(--bg);
+    color: var(--ink);
+    font-family: var(--sans);
+    overflow-x: hidden;
+    background-image: radial-gradient(ellipse 900px 500px at 50% 0%, var(--accent-glow), transparent 60%);
+    background-repeat: no-repeat;
+  }
+
+  a{ color: inherit; }
+  ::selection{ background: var(--accent-dim); color: var(--ink); }
+  button{ font: inherit; }
+
+  /* ---------- Header (identical to homepage) ---------- */
+  header{
+    display:flex; justify-content:space-between; align-items:center;
+    padding: 26px clamp(20px, 5vw, 56px);
+    font-family: var(--mono);
+    font-size: 12px;
+    letter-spacing: 0.08em;
+    color: var(--ink-dim);
+  }
+
+  .brand{
+    display:flex; align-items:center; gap:10px;
+    color: var(--ink);
+    font-family: var(--display);
+    font-weight: 700;
+    font-size: 15px;
+    letter-spacing: 0.02em;
+    text-decoration: none;
+  }
+  .brand .crow-mark{ font-size: 18px; }
+
+  header nav{ display:flex; gap: 22px; }
+  header nav a{ text-decoration:none; color: var(--ink-dim); transition: color 0.15s ease; }
+  header nav a:hover{ color: var(--accent); }
+  header nav a.current{ color: var(--accent); }
+
+  main{ padding: 0 clamp(20px, 5vw, 56px); }
+
+  /* ---------- Log header / intro ---------- */
+  .log-hero{
+    max-width: 880px;
+    margin: 20px auto 0;
+    padding-top: 30px;
+  }
+
+  .section-label{
+    font-family: var(--mono);
+    font-size: 11px;
+    letter-spacing: 0.16em;
+    text-transform: uppercase;
+    color: var(--accent);
+    margin-bottom: 16px;
+    display:block;
+  }
+
+  .log-hero h1{
+    font-family: var(--display);
+    font-weight: 700;
+    font-size: clamp(2rem, 5vw, 3rem);
+    line-height: 1.1;
+    letter-spacing: -0.01em;
+    margin-bottom: 18px;
+  }
+
+  .log-hero h1 .dim{ color: var(--ink-faint); }
+
+  .log-hero p{
+    color: var(--ink-dim);
+    font-size: 0.98rem;
+    line-height: 1.7;
+    max-width: 620px;
+  }
+
+  .log-hero p strong{ color: var(--ink); font-weight: 600; }
+
+  /* ---------- Archive controls (filters) ---------- */
+  .archive-controls{
+    max-width: 1180px;
+    margin: 44px auto 0;
+    padding-top: 28px;
+    border-top: 1px solid var(--line);
+  }
+
+  .control-group{ margin-bottom: 18px; }
+  .control-group:last-child{ margin-bottom: 0; }
+
+  .control-label{
+    font-family: var(--mono);
+    font-size: 10.5px;
+    letter-spacing: 0.12em;
+    text-transform: uppercase;
+    color: var(--ink-faint);
+    margin-bottom: 10px;
+    display:block;
+  }
+
+  .control-pills{
+    display:flex;
+    flex-wrap: wrap;
+    gap: 8px;
+  }
+
+  .pill{
+    font-family: var(--mono);
+    font-size: 11.5px;
+    letter-spacing: 0.03em;
+    background: var(--panel);
+    color: var(--ink-dim);
+    border: 1px solid var(--line);
+    padding: 7px 13px;
+    border-radius: 999px;
+    cursor: pointer;
+    transition: border-color 0.15s ease, color 0.15s ease, background 0.15s ease;
+  }
+  .pill:hover{ border-color: var(--accent-dim); color: var(--ink); }
+  .pill:focus-visible{ outline: 2px solid var(--accent); outline-offset: 2px; }
+  .pill.active{
+    border-color: var(--accent-dim);
+    color: var(--accent);
+    background: var(--accent-glow);
+  }
+
+  /* ---------- Archive grid ---------- */
+  .archive-section{
+    max-width: 1180px;
+    margin: 28px auto 100px;
+  }
+
+  .archive-grid{
+    display:grid;
+    grid-template-columns: repeat(4, 1fr);
+    gap: 14px;
+  }
+
+  @media (max-width: 1080px){ .archive-grid{ grid-template-columns: repeat(3, 1fr); } }
+  @media (max-width: 800px){ .archive-grid{ grid-template-columns: repeat(2, 1fr); } }
+  @media (max-width: 540px){ .archive-grid{ grid-template-columns: 1fr; } }
+
+  /* ---------- Archive card ---------- */
+  .archive-card{
+    background: var(--panel);
+    border: 1px solid var(--line);
+    border-radius: 8px;
+    padding: 18px 18px 16px;
+    cursor: pointer;
+    transition: border-color 0.2s ease, transform 0.2s ease;
+    display:flex;
+    flex-direction: column;
+  }
+  .archive-card:hover{ border-color: var(--accent-dim); transform: translateY(-2px); }
+  .archive-card:focus-visible{ outline: 2px solid var(--accent); outline-offset: 2px; }
+  /* Active = this record is currently open in the inspector below.
+     Card size/position never changes — only the border and indicator. */
+  .archive-card.active{ border-color: var(--accent-dim); background: var(--panel-raised); }
+
+  .archive-card-head{
+    display:flex;
+    align-items:center;
+    justify-content:space-between;
+    gap: 8px;
+    margin-bottom: 12px;
+  }
+
+  .archive-id{
+    font-family: var(--mono);
+    font-size: 10.5px;
+    letter-spacing: 0.08em;
+    color: var(--ink-faint);
+  }
+
+  .status-badge{
+    font-family: var(--mono);
+    font-size: 10px;
+    letter-spacing: 0.06em;
+    text-transform: uppercase;
+    padding: 3px 9px;
+    border-radius: 999px;
+    white-space: nowrap;
+  }
+
+  .archive-title{
+    font-family: var(--display);
+    font-size: 1.05rem;
+    font-weight: 700;
+    margin-bottom: 4px;
+    line-height: 1.3;
+  }
+
+  .archive-category{
+    font-family: var(--mono);
+    font-size: 11px;
+    color: var(--ink-faint);
+    margin-bottom: 10px;
+  }
+
+  .archive-desc{
+    font-size: 0.85rem;
+    color: var(--ink-dim);
+    line-height: 1.55;
+    flex-grow: 1;
+  }
+
+  .archive-card-foot{
+    display:flex;
+    align-items:center;
+    justify-content:space-between;
+    margin-top: 14px;
+    padding-top: 12px;
+    border-top: 1px solid var(--line);
+    font-family: var(--mono);
+    font-size: 10.5px;
+    color: var(--ink-faint);
+  }
+
+  .view-indicator{
+    color: var(--ink-faint);
+    font-size: 12px;
+    transition: color 0.15s ease, transform 0.15s ease;
+  }
+  .archive-card.active .view-indicator{ color: var(--accent); transform: translateX(2px); }
+
+  /* ---------- Archive Inspector ----------
+     A single panel above the grid, not inside any card.
+     Only one record is shown at a time; opening a new one
+     just swaps the content already in place. Card sizes and
+     grid layout are never touched by this panel. */
+  .archive-inspector{
+    max-width: 1180px;
+    margin: 0 auto;
+    max-height: 0;
+    overflow: hidden;
+    opacity: 0;
+    transition: max-height 0.3s ease, opacity 0.25s ease, margin 0.3s ease;
+  }
+  .archive-inspector.open{
+    opacity: 1;
+    margin-bottom: 22px;
+  }
+
+  .inspector-panel{
+    background: var(--panel);
+    border: 1px solid var(--line);
+    border-radius: 8px;
+    padding: 24px clamp(20px, 4vw, 30px);
+  }
+
+  .inspector-head{
+    display:flex;
+    align-items:flex-start;
+    justify-content:space-between;
+    gap: 16px;
+    margin-bottom: 6px;
+  }
+
+  .inspector-head-meta{
+    display:flex;
+    align-items:center;
+    gap: 10px;
+  }
+
+  .inspector-close{
+    width: 28px;
+    height: 28px;
+    border-radius: 50%;
+    background: none;
+    border: 1px solid var(--line);
+    color: var(--ink-dim);
+    font-size: 14px;
+    line-height: 1;
+    cursor: pointer;
+    display:flex;
+    align-items:center;
+    justify-content:center;
+    flex-shrink: 0;
+    transition: border-color 0.15s ease, color 0.15s ease;
+  }
+  .inspector-close:hover{ border-color: var(--accent-dim); color: var(--accent); }
+  .inspector-close:focus-visible{ outline: 2px solid var(--accent); outline-offset: 2px; }
+
+  .inspector-title{
+    font-family: var(--display);
+    font-size: 1.4rem;
+    font-weight: 700;
+    margin-top: 10px;
+    margin-bottom: 4px;
+    line-height: 1.25;
+  }
+
+  .inspector-meta{
+    font-family: var(--mono);
+    font-size: 11.5px;
+    color: var(--ink-faint);
+    margin-bottom: 18px;
+  }
+
+  .inspector-body{
+    display:grid;
+    grid-template-columns: 1fr 1fr;
+    gap: 28px;
+    padding-top: 16px;
+    border-top: 1px solid var(--line);
+  }
+
+  .inspector-blocks{ min-width: 0; }
+
+  .tags-row{
+    display:flex;
+    flex-wrap: wrap;
+    gap: 6px;
+    margin-top: 6px;
+  }
+
+  .tag-chip{
+    font-family: var(--mono);
+    font-size: 10.5px;
+    letter-spacing: 0.03em;
+    color: var(--ink-dim);
+    background: var(--panel-raised);
+    border: 1px solid var(--line);
+    padding: 4px 10px;
+    border-radius: 999px;
+  }
+
+  @media (max-width: 760px){
+    .inspector-body{ grid-template-columns: 1fr; gap: 4px; }
+  }
+
+  .detail-row{
+    display:flex;
+    justify-content:space-between;
+    gap: 12px;
+    padding: 7px 0;
+    font-size: 0.82rem;
+    border-bottom: 1px solid var(--line);
+  }
+  .detail-row:last-of-type{ border-bottom: none; }
+
+  .detail-row .detail-label{
+    font-family: var(--mono);
+    font-size: 10.5px;
+    letter-spacing: 0.06em;
+    text-transform: uppercase;
+    color: var(--ink-faint);
+    flex-shrink: 0;
+  }
+
+  .detail-row .detail-value{
+    color: var(--ink);
+    text-align: right;
+  }
+
+  .detail-block{ margin-top: 12px; }
+  .detail-block-label{
+    font-family: var(--mono);
+    font-size: 10.5px;
+    letter-spacing: 0.06em;
+    text-transform: uppercase;
+    color: var(--ink-faint);
+    margin-bottom: 6px;
+    display:block;
+  }
+  .detail-block p{
+    font-size: 0.83rem;
+    color: var(--ink-dim);
+    line-height: 1.6;
+  }
+
+  .inspector-actions{
+    margin-top: 20px;
+    display:flex;
+    align-items:center;
+    justify-content: flex-start;
+  }
+
+  .btn-open{
+    font-family: var(--mono);
+    font-size: 11.5px;
+    letter-spacing: 0.05em;
+    background: var(--accent);
+    color: #04101f;
+    border: none;
+    padding: 9px 16px;
+    border-radius: 6px;
+    cursor: pointer;
+    font-weight: 500;
+    text-decoration: none;
+    display:inline-block;
+    transition: transform 0.15s ease, box-shadow 0.15s ease;
+  }
+  .btn-open:hover{ transform: translateY(-1px); box-shadow: 0 6px 18px var(--accent-dim); }
+
+  .status-pending{
+    font-family: var(--mono);
+    font-size: 11.5px;
+    letter-spacing: 0.04em;
+    color: var(--ink-faint);
+    border: 1px dashed var(--line);
+    padding: 8px 14px;
+    border-radius: 6px;
+    display:inline-block;
+  }
+
+  /* ---------- Empty Shelf card ---------- */
+  .empty-shelf{
+    background: transparent;
+    border: 1px dashed var(--line);
+    border-radius: 8px;
+    padding: 18px;
+    display:flex;
+    flex-direction: column;
+    align-items: center;
+    justify-content: center;
+    text-align: center;
+    min-height: 180px;
+    cursor: default;
+    transition: border-color 0.2s ease;
+  }
+  .empty-shelf:hover{ border-color: var(--accent-dim); }
+
+  .empty-shelf .empty-icon{
+    font-size: 20px;
+    margin-bottom: 10px;
+    opacity: 0.7;
+  }
+
+  .empty-shelf h3{
+    font-family: var(--display);
+    font-size: 0.95rem;
+    color: var(--ink-dim);
+    margin-bottom: 6px;
+  }
+
+  .empty-shelf p{
+    font-family: var(--mono);
+    font-size: 0.78rem;
+    color: var(--ink-faint);
+    line-height: 1.6;
+  }
+
+  /* ---------- No-results state ---------- */
+  .no-results{
+    grid-column: 1 / -1;
+    text-align: center;
+    padding: 40px 20px;
+    font-family: var(--mono);
+    font-size: 0.85rem;
+    color: var(--ink-faint);
+    line-height: 1.8;
+  }
+  .no-results.hidden{ display:none; }
+
+  /* ---------- Footer (identical to homepage) ---------- */
+  footer{
+    border-top: 1px solid var(--line);
+    padding: 24px clamp(20px, 5vw, 56px) 30px;
+    display:flex; justify-content:space-between; align-items:center;
+    font-family: var(--mono);
+    font-size: 11px;
+    color: var(--ink-faint);
+    letter-spacing: 0.06em;
+    flex-wrap: wrap;
+    gap: 10px;
+  }
+  footer .foot-links{ display:flex; gap: 18px; }
+  footer .foot-links a{ text-decoration:none; color: var(--ink-faint); transition: color 0.15s ease; }
+  footer .foot-links a:hover{ color: var(--accent); }
+
+  @media (max-width: 640px){
+    header{ flex-direction:column; gap: 14px; align-items:flex-start; }
+    .detail-row{ flex-direction: column; gap: 2px; }
+    .detail-row .detail-value{ text-align: left; }
+  }
+
+  @media (prefers-reduced-motion: reduce){
+    html{ scroll-behavior: auto; }
+    .archive-card, .archive-inspector, .view-indicator{ transition: none; }
+  }
+</style>
+</head>
+<body>
+
+  <header>
+    <a class="brand" href="index.html"><span class="crow-mark" aria-hidden="true">🐦‍⬛</span> Corvus Archive</a>
+    <nav>
+      <a href="index.html#about">About</a>
+      <a href="index.html#faq">Ask</a>
+      <a href="index.html#status">Status</a>
+      <a href="#log" class="current">Archive Log</a>
+    </nav>
+  </header>
+
+  <main>
+    <!-- ================================
+         Archive Log — intro
+    ================================= -->
+    <section class="log-hero" id="log">
+      <span class="section-label">Archive log</span>
+      <h1>Every record the crow<br><span class="dim">has kept.</span></h1>
+      <p>Not a portfolio. Not a roadmap. <strong>This is the catalogue</strong> — apps, experiments, notes and half-formed ideas, filed the moment they're worth remembering. Some are finished. Most are not. That's how an archive works.</p>
+    </section>
+
+    <!-- ================================
+         Archive controls — filtering UI.
+         Populated from statusFilters / categoryFilters below.
+    ================================= -->
+    <section class="archive-controls" aria-label="Filter archive records">
+      <div class="control-group">
+        <span class="control-label">Filter by status</span>
+        <div class="control-pills" id="statusPills"></div>
+      </div>
+      <div class="control-group">
+        <span class="control-label">Filter by category</span>
+        <div class="control-pills" id="categoryPills"></div>
+      </div>
+    </section>
+
+    <!-- ================================
+         Archive Inspector — a single panel above the grid.
+         Populated by JS when a record is clicked. Card sizes
+         and grid layout are never affected by this panel.
+    ================================= -->
+    <section class="archive-inspector" id="archiveInspector" aria-live="polite">
+      <div class="inspector-panel" id="inspectorPanel"></div>
+    </section>
+
+    <!-- ================================
+         Archive grid — rendered entirely from archiveRecords.
+    ================================= -->
+    <section class="archive-section" aria-label="Archive records">
+      <div class="archive-grid" id="archiveGrid"></div>
+    </section>
+  </main>
+
+  <footer>
+    <span>© <span id="year"></span> Corvus Archive — one crow, no investors</span>
+    <div class="foot-links">
+      <a href="index.html#about">About</a>
+      <a href="index.html#faq">Ask</a>
+      <a href="index.html#status">Status</a>
+      <a href="#log">Archive Log</a>
+    </div>
+  </footer>
+
+  <script>
+    document.getElementById('year').textContent = new Date().getFullYear();
+
+    /* =====================================================
+       ARCHIVE RECORD STRUCTURE
+       Add a new object here to create a new archive record.
+       Everything on the page renders from this array —
+       nothing else needs to be touched.
+
+       Fields:
+       id           "CA-000X" — archive identifier
+       title        record title
+       type         a specific descriptor (e.g. "Website", "Publishing Platform")
+       category     one of the categoryFilters values below — the shelf it lives on
+       status       one of the statusFilters values below
+       description  short line shown on the card face
+       origin       why the record exists in the first place
+       notes        longer field notes shown in the inspector
+       remarks      closing remarks shown in the inspector
+       started      "YYYY-MM-DD" or null
+       updated      "YYYY-MM-DD" or null
+       completed    "YYYY-MM-DD" or null (null = still open)
+       url          destination page, or null if none exists yet
+       tags         array of short strings
+    ===================================================== */
+    const archiveRecords = [
+      {
+        id: "CA-0001",
+        title: "Corvus Archive",
+        type: "Website",
+        category: "Archive",
+        status: "Building",
+        description: "The archive itself. A home for everything else in this list.",
+        origin: "I wanted somewhere to keep every idea instead of losing it in scattered notes and folders.",
+        notes: "Started as a single homepage, now slowly growing rooms — the log you're reading is one of them.",
+        remarks: "The most honest record in the archive, because it documents its own construction.",
+        started: "2026-06-02",
+        updated: "2026-07-12",
+        completed: null,
+        url: null,
+        tags: ["homepage", "meta", "ongoing"]
+      },
+      {
+        id: "CA-0002",
+        title: "World Documentation App",
+        type: "Documentation System",
+        category: "Writing",
+        status: "Thinking",
+        description: "A documentation system for building fictional worlds — characters, timelines, locations, relationships and lore.",
+        origin: "I wanted a better way to document fictional worlds than scattered documents and spreadsheets.",
+        notes: "Still shaping what the data model should look like. Characters and timelines are the two hardest parts to get right.",
+        remarks: "Early, but one of the ideas the crow keeps coming back to.",
+        started: "2026-06-20",
+        updated: "2026-07-01",
+        completed: null,
+        url: null,
+        tags: ["worldbuilding", "lore", "writing-tools"]
+      },
+      {
+        id: "CA-0003",
+        title: "Interactive Novel Platform",
+        type: "Publishing Platform",
+        category: "Writing",
+        status: "Thinking",
+        description: "A publishing platform for interactive novels, built around higher reader interaction and experimentation.",
+        origin: "I wanted a better way to document fictional worlds and let readers actually explore them, not just read about them.",
+        notes: "No structure yet — just a growing list of ideas about how interaction and branching narrative could work.",
+        remarks: "Ambitious. Likely to stay in this state for a while before anything gets built.",
+        started: "2026-05-15",
+        updated: "2026-06-10",
+        completed: null,
+        url: null,
+        tags: ["interactive-fiction", "publishing", "experimentation"]
+      },
+      {
+        id: "CA-0004",
+        title: "Financial Planner",
+        type: "Personal App",
+        category: "Applications",
+        status: "Planning",
+        description: "A highly personal financial planning app, designed around how I actually make financial decisions rather than traditional budgeting.",
+        origin: "I couldn't find a tool that worked the way I wanted — every budgeting app assumes the same rigid categories.",
+        notes: "Sketching out the decision model before touching any code. This one needs to be right before it's built.",
+        remarks: "Personal by design. Not meant to generalize to everyone else's habits.",
+        started: "2026-06-25",
+        updated: "2026-07-05",
+        completed: null,
+        url: null,
+        tags: ["finance", "personal-tools", "planning"]
+      },
+      {
+        id: "CA-0005",
+        title: "Tool Collection",
+        type: "Catalogue",
+        category: "Collections",
+        status: "Planning",
+        description: "A catalogue of useful tools the crow personally recommends. This record represents the collection itself.",
+        origin: "I kept recommending the same handful of tools and wanted one place to point people to.",
+        notes: "The individual tools will live on their own dedicated page later — this record just marks that the collection exists and is being organized.",
+        remarks: "One shelf, many small objects on it. Only the shelf gets a record here.",
+        started: "2026-07-02",
+        updated: "2026-07-11",
+        completed: null,
+        url: null,
+        tags: ["recommendations", "curation"]
+      }
+    ];
+
+    /* =====================================================
+       FILTER DEFINITIONS
+       Order here controls the order pills render in.
+    ===================================================== */
+    const statusFilters = ["All Records", "Thinking", "Planning", "Building", "Documenting", "Catalogued", "Archived", "Misplaced"];
+    const categoryFilters = ["Everything", "Archive", "Applications", "Writing", "Collections", "Utilities", "Experiments", "Creative", "Ideas"];
+
+    // Maps a status string to its badge color tokens
+    const statusStyles = {
+      "Thinking":     { color: "var(--status-thinking)",     bg: "var(--status-thinking-bg)" },
+      "Planning":     { color: "var(--status-planning)",     bg: "var(--status-planning-bg)" },
+      "Building":     { color: "var(--status-building)",     bg: "var(--status-building-bg)" },
+      "Documenting":  { color: "var(--status-documenting)",  bg: "var(--status-documenting-bg)" },
+      "Catalogued":   { color: "var(--status-catalogued)",   bg: "var(--status-catalogued-bg)" },
+      "Archived":     { color: "var(--status-archived)",     bg: "var(--status-archived-bg)" },
+      "Misplaced":    { color: "var(--status-misplaced)",    bg: "var(--status-misplaced-bg)" }
+    };
+
+    // What to show in place of an "Open Record" button when a record has no url
+    const statusPendingText = {
+      "Thinking":    "Still Thinking...",
+      "Planning":    "Still Thinking...",
+      "Building":    "Building...",
+      "Documenting": "Under Documentation...",
+      "Catalogued":  "No Record Filed",
+      "Archived":    "No Record Filed",
+      "Misplaced":   "Somewhere In The Archive..."
+    };
+
+    let activeStatus = "All Records";
+    let activeCategory = "Everything";
+    let currentOpenId = null; // id of the record currently shown in the inspector, or null
+
+    /* =====================================================
+       TIMELINE — pure date math, isolated from rendering.
+    ===================================================== */
+    function parseDate(iso){
+      if(!iso) return null;
+      return new Date(iso + "T00:00:00");
+    }
+
+    function formatDate(iso){
+      const d = parseDate(iso);
+      if(!d) return "—";
+      return d.toLocaleDateString('en-GB', { day: 'numeric', month: 'short', year: 'numeric' });
+    }
+
+    function daysBetween(a, b){
+      return Math.round((b - a) / 86400000);
+    }
+
+    function updatedLabel(iso){
+      const d = parseDate(iso);
+      if(!d) return "—";
+      const today = new Date();
+      today.setHours(0,0,0,0);
+      return daysBetween(d, today) === 0 ? "Today" : formatDate(iso);
+    }
+
+    function elapsedInfo(record){
+      const started = parseDate(record.started);
+      if(!started) return { label: "Elapsed", value: "—" };
+
+      if(record.completed){
+        const completed = parseDate(record.completed);
+        const days = daysBetween(started, completed);
+        return { label: "Completed In", value: days + (days === 1 ? " Day" : " Days") };
+      }
+
+      const today = new Date();
+      today.setHours(0,0,0,0);
+      const days = daysBetween(started, today);
+      return { label: "Elapsed", value: days + (days === 1 ? " Day" : " Days") };
+    }
+
+    /* =====================================================
+       FILTERING — isolated from rendering and timeline math.
+    ===================================================== */
+    function getFilteredRecords(){
+      return archiveRecords.filter(r => {
+        const statusMatch = activeStatus === "All Records" || r.status === activeStatus;
+        const categoryMatch = activeCategory === "Everything" || r.category === activeCategory;
+        return statusMatch && categoryMatch;
+      });
+    }
+
+    /* =====================================================
+       RENDERING
+    ===================================================== */
+    function renderPills(){
+      const statusWrap = document.getElementById('statusPills');
+      const categoryWrap = document.getElementById('categoryPills');
+
+      statusWrap.innerHTML = '';
+      statusFilters.forEach(label => {
+        const pill = document.createElement('button');
+        pill.className = 'pill' + (label === activeStatus ? ' active' : '');
+        pill.type = 'button';
+        pill.textContent = label;
+        pill.setAttribute('aria-pressed', String(label === activeStatus));
+        pill.addEventListener('click', () => {
+          activeStatus = label;
+          renderPills();
+          renderGrid();
+        });
+        statusWrap.appendChild(pill);
+      });
+
+      categoryWrap.innerHTML = '';
+      categoryFilters.forEach(label => {
+        const pill = document.createElement('button');
+        pill.className = 'pill' + (label === activeCategory ? ' active' : '');
+        pill.type = 'button';
+        pill.textContent = label;
+        pill.setAttribute('aria-pressed', String(label === activeCategory));
+        pill.addEventListener('click', () => {
+          activeCategory = label;
+          renderPills();
+          renderGrid();
+        });
+        categoryWrap.appendChild(pill);
+      });
+    }
+
+    function buildCard(record){
+      const card = document.createElement('article');
+      card.className = 'archive-card';
+      card.tabIndex = 0;
+      card.setAttribute('role', 'button');
+      card.dataset.id = record.id;
+      card.setAttribute('aria-pressed', 'false');
+
+      const badge = statusStyles[record.status] || statusStyles["Thinking"];
+
+      card.innerHTML = `
+        <div class="archive-card-head">
+          <span class="archive-id">${record.id}</span>
+          <span class="status-badge" style="color:${badge.color}; background:${badge.bg};">${record.status}</span>
+        </div>
+        <h3 class="archive-title">${record.title}</h3>
+        <p class="archive-category">${record.category}</p>
+        <p class="archive-desc">${record.description}</p>
+        <div class="archive-card-foot">
+          <span>Updated ${updatedLabel(record.updated)}</span>
+          <span class="view-indicator" aria-hidden="true">View →</span>
+        </div>
+      `;
+
+      function handleOpen(){
+        if(currentOpenId === record.id){
+          closeInspector();
+        } else {
+          openInspector(record);
+        }
+      }
+
+      card.addEventListener('click', handleOpen);
+      card.addEventListener('keydown', (e) => {
+        if(e.key === 'Enter' || e.key === ' '){
+          e.preventDefault();
+          handleOpen();
+        }
+      });
+
+      return card;
+    }
+
+    /* =====================================================
+       ARCHIVE INSPECTOR
+       A single panel above the grid. Opening a record swaps
+       the panel's content and marks that card active; it never
+       changes card size or grid layout. Only one record can be
+       open at a time — opening another replaces the current one.
+    ===================================================== */
+    function buildInspectorContent(record){
+      const badge = statusStyles[record.status] || statusStyles["Thinking"];
+      const elapsed = elapsedInfo(record);
+      const tags = (record.tags || []).map(t => `<span class="tag-chip">${t}</span>`).join('');
+
+      return `
+        <div class="inspector-head">
+          <div class="inspector-head-meta">
+            <span class="archive-id">${record.id}</span>
+            <span class="status-badge" style="color:${badge.color}; background:${badge.bg};">${record.status}</span>
+          </div>
+          <button class="inspector-close" id="inspectorCloseBtn" aria-label="Close record">×</button>
+        </div>
+        <h3 class="inspector-title">${record.title}</h3>
+        <p class="inspector-meta">${record.category} · ${record.type || "—"}</p>
+
+        <div class="inspector-body">
+          <div class="inspector-blocks">
+            <div class="detail-block">
+              <span class="detail-block-label">Description</span>
+              <p>${record.description}</p>
+            </div>
+            <div class="detail-block">
+              <span class="detail-block-label">Origin</span>
+              <p>${record.origin || "—"}</p>
+            </div>
+            <div class="detail-block">
+              <span class="detail-block-label">Field Notes</span>
+              <p>${record.notes || "—"}</p>
+            </div>
+            <div class="detail-block">
+              <span class="detail-block-label">Remarks</span>
+              <p>${record.remarks || "—"}</p>
+            </div>
+            <div class="detail-block">
+              <span class="detail-block-label">Tags</span>
+              <div class="tags-row">${tags || "—"}</div>
+            </div>
+          </div>
+
+          <div class="inspector-timeline">
+            <div class="detail-row"><span class="detail-label">Archive ID</span><span class="detail-value">${record.id}</span></div>
+            <div class="detail-row"><span class="detail-label">Title</span><span class="detail-value">${record.title}</span></div>
+            <div class="detail-row"><span class="detail-label">Category</span><span class="detail-value">${record.category}</span></div>
+            <div class="detail-row"><span class="detail-label">Type</span><span class="detail-value">${record.type || "—"}</span></div>
+            <div class="detail-row"><span class="detail-label">Status</span><span class="detail-value">${record.status}</span></div>
+            <div class="detail-row"><span class="detail-label">Started</span><span class="detail-value">${formatDate(record.started)}</span></div>
+            <div class="detail-row"><span class="detail-label">Last Updated</span><span class="detail-value">${updatedLabel(record.updated)}</span></div>
+            <div class="detail-row"><span class="detail-label">Completed</span><span class="detail-value">${record.completed ? formatDate(record.completed) : "—"}</span></div>
+            <div class="detail-row"><span class="detail-label">${elapsed.label}</span><span class="detail-value">${elapsed.value}</span></div>
+
+            <div class="inspector-actions">
+              ${record.url
+                ? `<a class="btn-open" href="${record.url}" target="_blank" rel="noopener">Open Record →</a>`
+                : `<span class="status-pending">${statusPendingText[record.status] || "Still Thinking..."}</span>`
+              }
+            </div>
+          </div>
+        </div>
+      `;
+    }
+
+    function updateCardStates(){
+      document.querySelectorAll('.archive-card').forEach(card => {
+        const isActive = card.dataset.id === currentOpenId;
+        card.classList.toggle('active', isActive);
+        card.setAttribute('aria-pressed', String(isActive));
+      });
+    }
+
+    function openInspector(record){
+      currentOpenId = record.id;
+      const inspector = document.getElementById('archiveInspector');
+      const panel = document.getElementById('inspectorPanel');
+
+      panel.innerHTML = buildInspectorContent(record);
+      inspector.classList.add('open');
+      inspector.style.maxHeight = inspector.scrollHeight + 'px';
+
+      document.getElementById('inspectorCloseBtn').addEventListener('click', closeInspector);
+      updateCardStates();
+
+      // Bring the inspector into view without a jarring jump, useful on mobile
+      // where the panel opens above whichever card was tapped.
+      inspector.scrollIntoView({ behavior: 'smooth', block: 'nearest' });
+    }
+
+    function closeInspector(){
+      const inspector = document.getElementById('archiveInspector');
+      inspector.classList.remove('open');
+      inspector.style.maxHeight = '0px';
+      currentOpenId = null;
+      updateCardStates();
+    }
+
+    function buildEmptyShelf(){
+      const shelf = document.createElement('div');
+      shelf.className = 'empty-shelf';
+      const messages = [
+        "Reserved for future discoveries.",
+        "The crow is expected to bring back something interesting.",
+        "This shelf won't stay empty forever."
+      ];
+      const message = messages[Math.floor(Math.random() * messages.length)];
+      shelf.innerHTML = `
+        <span class="empty-icon" aria-hidden="true">🪹</span>
+        <h3>Empty Shelf</h3>
+        <p>${message}</p>
+      `;
+      return shelf;
+    }
+
+    function renderGrid(){
+      const grid = document.getElementById('archiveGrid');
+      grid.innerHTML = '';
+
+      const records = getFilteredRecords();
+
+      // If the record currently open in the inspector no longer matches
+      // the active filters, close the inspector rather than leave it
+      // pointing at a record that's no longer visible in the grid.
+      if(currentOpenId && !records.some(r => r.id === currentOpenId)){
+        closeInspector();
+      }
+
+      if(records.length === 0){
+        const empty = document.createElement('div');
+        empty.className = 'no-results';
+        empty.innerHTML = `The crow searched every shelf...<br>Nothing matched the current filters.`;
+        grid.appendChild(empty);
+      } else {
+        records.forEach(record => grid.appendChild(buildCard(record)));
+      }
+
+      // The empty shelf is permanent furniture — always the last item.
+      grid.appendChild(buildEmptyShelf());
+
+      updateCardStates();
+    }
+
+    document.addEventListener('keydown', (e) => {
+      if(e.key === 'Escape' && currentOpenId){
+        closeInspector();
+      }
+    });
+
+    renderPills();
+    renderGrid();
+  </script>
+</body>
+</html>
