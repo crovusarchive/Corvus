@@ -20,17 +20,17 @@
 
   /* ---------- Edit this to update the crow's status everywhere ---------- */
   const crowConfig = {
-    name: "The Crow",
-    status: "Collecting shiny things.",
-    mood: "Curious",
-    project: "Corvus Archive",
-    obsession: "Origami",
-    energy: "■■■□□",
-    coffee: "■■■■□",
-    archive: "Growing",
-    thought: "One more project won't hurt.",
+    name: "Lupis",
+    status: "Tuesday Blue",
+    mood: "Dying",
+    project: "Nothing",
+    obsession: "Sleep",
+    energy: "■□□□□",
+    coffee: "□□□□□",
+    archive: "Growing i huess",
+    thought: "LET ME SLEEP MORE!!!",
     version: "0.1.0",
-    objects: 17
+    objects: 4
   };
 
   // Maps crowConfig keys to their display label and whether they render as a meter (mono/accent)
