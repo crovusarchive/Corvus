@@ -21,14 +21,14 @@
   /* ---------- Edit this to update the crow's status everywhere ---------- */
   const crowConfig = {
     name: "Lupis",
-    status: "Tuesday Blue",
+    status: "Everyday Blue",
     mood: "Dying",
     project: "Nothing",
-    obsession: "Sleep",
+    obsession: "Sleep, Play Games & Watch Anime",
     energy: "■□□□□",
     coffee: "□□□□□",
     archive: "Growing i huess",
-    thought: "LET ME SLEEP MORE!!!",
+    thought: "Why i need to work?",
     version: "0.1.0",
     objects: 4
   };
