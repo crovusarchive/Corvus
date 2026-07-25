@@ -1,27 +1,9 @@
 /* =====================================================
    Crow Status — standalone floating widget module.
-
-   Drop this file next to your pages and include it with:
-     <script src="crow-status.js"></script>
-   right before </body>. That's it — no HTML, no CSS, no
-   extra markup needed on the page itself. Only pages that
-   include this script will show the widget.
-
-   Everything (the config, the look, the behaviour) lives
-   in this one file, so updating the crow's status means
-   editing crowConfig below — once — instead of touching
-   every page.
-
-   Optional: if a page has elements with id="navStatusLink"
-   and/or id="footStatusLink", clicking them will open the
-   widget instead of the default anchor behaviour.
-
-   ---------------------------------------------------------
    UPDATE: Auto-presence (Supabase) added below crowConfig.
-   This pulls "Listening to" / "Playing" / "Device" rows
-   from Supabase and appends them AFTER the manual fields
-   render. Manual fields are untouched and still work as a
-   fallback if Supabase is slow, down, or empty.
+   Presence rows refresh automatically every 15 seconds,
+   clearing previously-added rows first (data-presence-row)
+   so updates happen in place instead of stacking duplicates.
 
    Requires this line ALSO in your HTML, ABOVE the
    <script src="crow-status.js"> tag:
@@ -29,7 +11,6 @@
 ===================================================== */
 (function(){
 
-  /* ---------- Edit this to update the crow's status everywhere ---------- */
   const crowConfig = {
     name: "Lupis",
     status: "Everyday Blue",
@@ -44,7 +25,6 @@
     objects: 4
   };
 
-  // Maps crowConfig keys to their display label and whether they render as a meter (mono/accent)
   const statusFields = [
     { key: "status",    label: "Current status" },
     { key: "mood",      label: "Mood" },
@@ -57,19 +37,14 @@
     { key: "objects",   label: "Objects stored" }
   ];
 
-  /* ---------- Auto-presence (Supabase) config ----------
-     url / anonKey are SAFE to be public — they only allow
-     what your Supabase Row Level Security policies permit
-     (public read-only on the presence table). Never put a
-     service_role key here or anywhere in frontend code. */
   const presenceConfig = {
     url: "https://udjusndvavmtfxsnhguu.supabase.co",
     anonKey: "eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJpc3MiOiJzdXBhYmFzZSIsInJlZiI6InVkanVzbmR2YXZtdGZ4c25oZ3V1Iiwicm9sZSI6ImFub24iLCJpYXQiOjE3ODQ5MjQ0OTQsImV4cCI6MjEwMDUwMDQ5NH0.JZpXAWo3aXzC6ob8qA2TE3cCoUZW4K6F8uZRdfVUhEk",
     userId: "6c1674b8-60f1-443c-9445-3cc9b2f5e741"
   };
 
-  // Turns one presence row from Supabase into a { label, value } pair for display,
-  // or null if that row has nothing worth showing (e.g. no music/game set).
+  let presenceClient = null;
+
   function presenceRowToLabel(row){
     if(row.activity_type === "music" && row.music_title){
       return {
@@ -83,16 +58,12 @@
     return null;
   }
 
-  // Turns a device code into a friendlier display name.
   function deviceLabel(device){
     if(device === "windows") return "Windows Desktop";
     if(device === "android") return "Android";
     return device;
   }
 
-  // Fetches presence rows and appends them to the status board.
-  // Runs AFTER the manual fields already rendered, so nothing
-  // is blocked or delayed if this fails or is slow.
   async function fetchPresence(){
     try{
       if(!window.supabase){
@@ -100,8 +71,11 @@
         return;
       }
 
-      const client = window.supabase.createClient(presenceConfig.url, presenceConfig.anonKey);
-      const { data, error } = await client
+      if(!presenceClient){
+        presenceClient = window.supabase.createClient(presenceConfig.url, presenceConfig.anonKey);
+      }
+
+      const { data, error } = await presenceClient
         .from("presence")
         .select("*")
         .eq("user_id", presenceConfig.userId);
@@ -110,16 +84,20 @@
         console.error("Presence fetch failed:", error);
         return;
       }
-      if(!data || data.length === 0) return;
 
       const board = document.getElementById('crowStatusBoard');
       if(!board) return;
+
+      board.querySelectorAll('[data-presence-row]').forEach(el => el.remove());
+
+      if(!data || data.length === 0) return;
 
       data.forEach(row => {
         const activity = presenceRowToLabel(row);
         if(activity){
           const activityRow = document.createElement('div');
           activityRow.className = 'status-row';
+          activityRow.setAttribute('data-presence-row', '');
           activityRow.innerHTML = `
             <span class="status-label">${activity.label}</span>
             <span class="status-value">${activity.value}</span>
@@ -129,6 +107,7 @@
 
         const deviceRow = document.createElement('div');
         deviceRow.className = 'status-row';
+        deviceRow.setAttribute('data-presence-row', '');
         deviceRow.innerHTML = `
           <span class="status-label">Device</span>
           <span class="status-value">${deviceLabel(row.device)}</span>
@@ -140,7 +119,6 @@
     }
   }
 
-  /* ---------- Styles (uses the site's existing --bg/--panel/etc tokens) ---------- */
   const css = `
     .status-widget{
       position: fixed;
@@ -256,7 +234,6 @@
     }
   `;
 
-  /* ---------- Markup ---------- */
   const html = `
     <div class="status-widget" id="crowStatusWidget">
       <div class="status-panel" id="crowStatusPanel">
@@ -273,18 +250,15 @@
   `;
 
   function init(){
-    // Inject styles
     const style = document.createElement('style');
     style.setAttribute('data-crow-status', '');
     style.textContent = css;
     document.head.appendChild(style);
 
-    // Inject markup
     const holder = document.createElement('div');
     holder.innerHTML = html.trim();
     document.body.appendChild(holder.firstElementChild);
 
-    // Render status rows from crowConfig
     const board = document.getElementById('crowStatusBoard');
     const note = document.getElementById('crowStatusNote');
 
@@ -306,7 +280,6 @@
       note.style.display = 'none';
     }
 
-    // Open/close behaviour
     const widget = document.getElementById('crowStatusWidget');
     const toggle = document.getElementById('crowStatusToggle');
 
@@ -333,7 +306,6 @@
       if(e.key === 'Escape') close();
     });
 
-    // Optional page hooks: nav/footer links with these ids open the widget
     ['navStatusLink', 'footStatusLink'].forEach(id => {
       const link = document.getElementById(id);
       if(link){
@@ -344,8 +316,8 @@
       }
     });
 
-    // Auto-presence: fetch and append AFTER manual fields are already rendered
     fetchPresence();
+    setInterval(fetchPresence, 15000);
   }
 
   if(document.readyState === 'loading'){
