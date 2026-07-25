@@ -449,15 +449,8 @@
     </div>
   </div>
 
-  <header>
-    <div class="brand"><span class="crow-mark" aria-hidden="true">🐦‍⬛</span> Corvus Archive</div>
-    <nav>
-      <a href="#about">About</a>
-      <a href="#faq">Ask</a>
-      <a href="#status" id="navStatusLink">Status</a>
-      <a href="archive-log.html">Archive Log</a>
-    </nav>
-  </header>
+  <!-- Header is loaded from header.html at runtime, see includeHTML() below -->
+  <div id="site-header"></div>
 
   <main>
     <section class="hero">
@@ -527,18 +520,36 @@
     </section>
   </main>
 
-  <footer>
-    <span>© <span id="year"></span> Corvus Archive — one crow, no investors</span>
-    <div class="foot-links">
-      <a href="#about">About</a>
-      <a href="#faq">Ask</a>
-      <a href="#status" id="footStatusLink">Status</a>
-      <a href="archive-log.html">Archive Log</a>
-    </div>
-  </footer>
+  <!-- Footer is loaded from footer.html at runtime, see includeHTML() below -->
+  <div id="site-footer"></div>
 
   <script>
-    document.getElementById('year').textContent = new Date().getFullYear();
+    /* ================================
+       Partial loader — pulls header.html / footer.html into the page.
+       Edit those files to change the header/footer on every page
+       that includes this same loader block.
+    ================================ */
+    async function includeHTML(url, targetId){
+      const target = document.getElementById(targetId);
+      try{
+        const res = await fetch(url);
+        if(!res.ok) throw new Error(`${url} responded ${res.status}`);
+        target.innerHTML = await res.text();
+      }catch(err){
+        console.error(`Could not load ${url}:`, err);
+        // Leave a visible trace instead of silently rendering nothing
+        target.innerHTML = `<!-- failed to load ${url} -->`;
+      }
+    }
+
+    Promise.all([
+      includeHTML('header.html', 'site-header'),
+      includeHTML('footer.html', 'site-footer')
+    ]).then(() => {
+      // Runs only after the footer (with #year) actually exists in the DOM
+      const yearEl = document.getElementById('year');
+      if(yearEl) yearEl.textContent = new Date().getFullYear();
+    });
 
     const overlay = document.getElementById('noticeOverlay');
     const dismiss = document.getElementById('noticeDismiss');
