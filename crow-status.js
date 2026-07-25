@@ -1,9 +1,13 @@
 /* =====================================================
    Crow Status — standalone floating widget module.
-   UPDATE: Auto-presence (Supabase) added below crowConfig.
-   Presence rows refresh automatically every 15 seconds,
-   clearing previously-added rows first (data-presence-row)
-   so updates happen in place instead of stacking duplicates.
+   UPDATE: Auto-presence (Supabase) with live-ticking song
+   progress bar and game elapsed-time counter.
+
+   Design note: fetchPresence() runs every 15s and refreshes
+   presenceState from Supabase. tickPresenceUI() runs every
+   1s and only does local math (no network calls) to move
+   the progress bar / update elapsed time smoothly between
+   fetches, then gently re-syncs on the next real fetch.
 
    Requires this line ALSO in your HTML, ABOVE the
    <script src="crow-status.js"> tag:
@@ -45,18 +49,14 @@
 
   let presenceClient = null;
 
-  function presenceRowToLabel(row){
-    if(row.activity_type === "music" && row.music_title){
-      return {
-        label: "Listening to",
-        value: `${row.music_artist ? row.music_artist + " - " : ""}${row.music_title}`
-      };
-    }
-    if(row.activity_type === "game" && row.game_name){
-      return { label: "Playing", value: row.game_name };
-    }
-    return null;
-  }
+  // Holds the most recently fetched values, used by the 1s ticker.
+  // fetchedAt is OUR clock's timestamp at the moment we received this
+  // data, used to calculate "how much time has passed since" locally.
+  let presenceState = {
+    music: null, // { title, artist, position, duration, fetchedAt }
+    game: null,  // { name, startedAt }
+    device: null
+  };
 
   function deviceLabel(device){
     if(device === "windows") return "Windows Desktop";
@@ -64,6 +64,28 @@
     return device;
   }
 
+  // Formats seconds as "1:23"
+  function formatTime(totalSeconds){
+    if(totalSeconds == null || isNaN(totalSeconds) || totalSeconds < 0) totalSeconds = 0;
+    const m = Math.floor(totalSeconds / 60);
+    const s = Math.floor(totalSeconds % 60);
+    return `${m}:${String(s).padStart(2, '0')}`;
+  }
+
+  // Formats milliseconds elapsed as "1h 23m" or "23m" or "45s"
+  function formatElapsed(ms){
+    if(ms == null || ms < 0) ms = 0;
+    const totalSeconds = Math.floor(ms / 1000);
+    const h = Math.floor(totalSeconds / 3600);
+    const m = Math.floor((totalSeconds % 3600) / 60);
+    const s = totalSeconds % 60;
+    if(h > 0) return `${h}h ${m}m`;
+    if(m > 0) return `${m}m ${s}s`;
+    return `${s}s`;
+  }
+
+  // Fetches presence rows from Supabase, rebuilds the row markup,
+  // and refreshes presenceState for the local ticker to use.
   async function fetchPresence(){
     try{
       if(!window.supabase){
@@ -90,19 +112,70 @@
 
       board.querySelectorAll('[data-presence-row]').forEach(el => el.remove());
 
+      // Reset state — will be repopulated below from fresh data
+      presenceState = { music: null, game: null, device: null };
+
       if(!data || data.length === 0) return;
 
       data.forEach(row => {
-        const activity = presenceRowToLabel(row);
-        if(activity){
-          const activityRow = document.createElement('div');
-          activityRow.className = 'status-row';
-          activityRow.setAttribute('data-presence-row', '');
-          activityRow.innerHTML = `
-            <span class="status-label">${activity.label}</span>
-            <span class="status-value">${activity.value}</span>
+        presenceState.device = row.device;
+
+        if(row.activity_type === "music" && row.music_title){
+          presenceState.music = {
+            title: row.music_title,
+            artist: row.music_artist,
+            position: row.position_seconds || 0,
+            duration: row.duration_seconds || 0,
+            fetchedAt: Date.now()
+          };
+
+          const musicRow = document.createElement('div');
+          musicRow.className = 'status-row';
+          musicRow.setAttribute('data-presence-row', '');
+          musicRow.innerHTML = `
+            <span class="status-label">Listening to</span>
+            <span class="status-value">${row.music_artist ? row.music_artist + " - " : ""}${row.music_title}</span>
           `;
-          board.appendChild(activityRow);
+          board.appendChild(musicRow);
+
+          const progressWrap = document.createElement('div');
+          progressWrap.className = 'presence-progress-wrap';
+          progressWrap.setAttribute('data-presence-row', '');
+          progressWrap.innerHTML = `
+            <div class="presence-progress-track">
+              <div class="presence-progress-fill" id="presenceProgressFill"></div>
+            </div>
+            <div class="presence-progress-time">
+              <span id="presencePositionText">0:00</span>
+              <span id="presenceDurationText">0:00</span>
+            </div>
+          `;
+          board.appendChild(progressWrap);
+        }
+
+        if(row.activity_type === "game" && row.game_name){
+          presenceState.game = {
+            name: row.game_name,
+            startedAt: row.started_at ? new Date(row.started_at).getTime() : null
+          };
+
+          const gameRow = document.createElement('div');
+          gameRow.className = 'status-row';
+          gameRow.setAttribute('data-presence-row', '');
+          gameRow.innerHTML = `
+            <span class="status-label">Playing</span>
+            <span class="status-value">${row.game_name}</span>
+          `;
+          board.appendChild(gameRow);
+
+          const elapsedRow = document.createElement('div');
+          elapsedRow.className = 'status-row';
+          elapsedRow.setAttribute('data-presence-row', '');
+          elapsedRow.innerHTML = `
+            <span class="status-label">Playing for</span>
+            <span class="status-value" id="presenceElapsedText">0s</span>
+          `;
+          board.appendChild(elapsedRow);
         }
 
         const deviceRow = document.createElement('div');
@@ -114,8 +187,41 @@
         `;
         board.appendChild(deviceRow);
       });
+
+      // Do one immediate tick so the bar/text isn't blank until the next 1s interval fires
+      tickPresenceUI();
     }catch(err){
       console.error("Presence widget error:", err);
+    }
+  }
+
+  // Runs every second. Pure local math — no network calls.
+  // Moves the song progress bar forward and counts up game elapsed time,
+  // based on the last real values fetchPresence() stored in presenceState.
+  function tickPresenceUI(){
+    if(presenceState.music){
+      const m = presenceState.music;
+      const secondsSinceFetch = (Date.now() - m.fetchedAt) / 1000;
+      const currentPosition = Math.min(m.position + secondsSinceFetch, m.duration || 0);
+
+      const fill = document.getElementById('presenceProgressFill');
+      const posText = document.getElementById('presencePositionText');
+      const durText = document.getElementById('presenceDurationText');
+
+      if(fill && m.duration > 0){
+        const percent = Math.min((currentPosition / m.duration) * 100, 100);
+        fill.style.width = percent + '%';
+      }
+      if(posText) posText.textContent = formatTime(currentPosition);
+      if(durText) durText.textContent = formatTime(m.duration);
+    }
+
+    if(presenceState.game && presenceState.game.startedAt){
+      const elapsedText = document.getElementById('presenceElapsedText');
+      if(elapsedText){
+        const elapsedMs = Date.now() - presenceState.game.startedAt;
+        elapsedText.textContent = formatElapsed(elapsedMs);
+      }
     }
   }
 
@@ -222,6 +328,32 @@
       border-left: 2px solid var(--accent-dim);
       padding-left: 12px;
     }
+    .presence-progress-wrap{
+      padding: 4px 0 9px;
+      border-bottom: 1px solid var(--line);
+    }
+    .presence-progress-track{
+      width: 100%;
+      height: 4px;
+      background: var(--line);
+      border-radius: 2px;
+      overflow: hidden;
+    }
+    .presence-progress-fill{
+      height: 100%;
+      width: 0%;
+      background: var(--accent);
+      border-radius: 2px;
+      transition: width 0.9s linear;
+    }
+    .presence-progress-time{
+      display:flex;
+      justify-content:space-between;
+      margin-top: 6px;
+      font-family: var(--mono);
+      font-size: 0.68rem;
+      color: var(--ink-faint);
+    }
     @keyframes crow-status-pulse{
       0%, 100%{ opacity:1; }
       50%{ opacity:0.35; }
@@ -316,8 +448,10 @@
       }
     });
 
+    // Auto-presence: fetch every 15s (real data), tick every 1s (local math only)
     fetchPresence();
     setInterval(fetchPresence, 15000);
+    setInterval(tickPresenceUI, 1000);
   }
 
   if(document.readyState === 'loading'){
