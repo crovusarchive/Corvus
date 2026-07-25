@@ -15,6 +15,17 @@
    Optional: if a page has elements with id="navStatusLink"
    and/or id="footStatusLink", clicking them will open the
    widget instead of the default anchor behaviour.
+
+   ---------------------------------------------------------
+   UPDATE: Auto-presence (Supabase) added below crowConfig.
+   This pulls "Listening to" / "Playing" / "Device" rows
+   from Supabase and appends them AFTER the manual fields
+   render. Manual fields are untouched and still work as a
+   fallback if Supabase is slow, down, or empty.
+
+   Requires this line ALSO in your HTML, ABOVE the
+   <script src="crow-status.js"> tag:
+     <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2/dist/umd/supabase.min.js"></script>
 ===================================================== */
 (function(){
 
@@ -45,6 +56,89 @@
     { key: "version",   label: "Archive version" },
     { key: "objects",   label: "Objects stored" }
   ];
+
+  /* ---------- Auto-presence (Supabase) config ----------
+     url / anonKey are SAFE to be public — they only allow
+     what your Supabase Row Level Security policies permit
+     (public read-only on the presence table). Never put a
+     service_role key here or anywhere in frontend code. */
+  const presenceConfig = {
+    url: "https://udjusndvavmtfxsnhguu.supabase.co",
+    anonKey: "eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJpc3MiOiJzdXBhYmFzZSIsInJlZiI6InVkanVzbmR2YXZtdGZ4c25oZ3V1Iiwicm9sZSI6ImFub24iLCJpYXQiOjE3ODQ5MjQ0OTQsImV4cCI6MjEwMDUwMDQ5NH0.JZpXAWo3aXzC6ob8qA2TE3cCoUZW4K6F8uZRdfVUhEk",
+    userId: "7ee513ab-cdb2-4612-83ad-7662114562b6"
+  };
+
+  // Turns one presence row from Supabase into a { label, value } pair for display,
+  // or null if that row has nothing worth showing (e.g. no music/game set).
+  function presenceRowToLabel(row){
+    if(row.activity_type === "music" && row.music_title){
+      return {
+        label: "Listening to",
+        value: `${row.music_artist ? row.music_artist + " - " : ""}${row.music_title}`
+      };
+    }
+    if(row.activity_type === "game" && row.game_name){
+      return { label: "Playing", value: row.game_name };
+    }
+    return null;
+  }
+
+  // Turns a device code into a friendlier display name.
+  function deviceLabel(device){
+    if(device === "windows") return "Windows Desktop";
+    if(device === "android") return "Android";
+    return device;
+  }
+
+  // Fetches presence rows and appends them to the status board.
+  // Runs AFTER the manual fields already rendered, so nothing
+  // is blocked or delayed if this fails or is slow.
+  async function fetchPresence(){
+    try{
+      if(!window.supabase){
+        console.warn("Supabase library not loaded — skipping auto-presence.");
+        return;
+      }
+
+      const client = window.supabase.createClient(presenceConfig.url, presenceConfig.anonKey);
+      const { data, error } = await client
+        .from("presence")
+        .select("*")
+        .eq("user_id", presenceConfig.userId);
+
+      if(error){
+        console.error("Presence fetch failed:", error);
+        return;
+      }
+      if(!data || data.length === 0) return;
+
+      const board = document.getElementById('crowStatusBoard');
+      if(!board) return;
+
+      data.forEach(row => {
+        const activity = presenceRowToLabel(row);
+        if(activity){
+          const activityRow = document.createElement('div');
+          activityRow.className = 'status-row';
+          activityRow.innerHTML = `
+            <span class="status-label">${activity.label}</span>
+            <span class="status-value">${activity.value}</span>
+          `;
+          board.appendChild(activityRow);
+        }
+
+        const deviceRow = document.createElement('div');
+        deviceRow.className = 'status-row';
+        deviceRow.innerHTML = `
+          <span class="status-label">Device</span>
+          <span class="status-value">${deviceLabel(row.device)}</span>
+        `;
+        board.appendChild(deviceRow);
+      });
+    }catch(err){
+      console.error("Presence widget error:", err);
+    }
+  }
 
   /* ---------- Styles (uses the site's existing --bg/--panel/etc tokens) ---------- */
   const css = `
@@ -249,6 +343,9 @@
         });
       }
     });
+
+    // Auto-presence: fetch and append AFTER manual fields are already rendered
+    fetchPresence();
   }
 
   if(document.readyState === 'loading'){
