@@ -65,7 +65,7 @@
   const presenceConfig = {
     url: "https://udjusndvavmtfxsnhguu.supabase.co",
     anonKey: "eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJpc3MiOiJzdXBhYmFzZSIsInJlZiI6InVkanVzbmR2YXZtdGZ4c25oZ3V1Iiwicm9sZSI6ImFub24iLCJpYXQiOjE3ODQ5MjQ0OTQsImV4cCI6MjEwMDUwMDQ5NH0.JZpXAWo3aXzC6ob8qA2TE3cCoUZW4K6F8uZRdfVUhEk",
-    userId: "7ee513ab-cdb2-4612-83ad-7662114562b6"
+    userId: "6c1674b8-60f1-443c-9445-3cc9b2f5e741"
   };
 
   // Turns one presence row from Supabase into a { label, value } pair for display,
