@@ -1,0 +1,440 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>About the Crow — Corvus Archive</title>
+<meta name="description" content="About Corvs / Lupis — the crow behind Corvus Archive. A partial, privacy-conscious profile.">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Space+Grotesk:wght@400;500;700&family=JetBrains+Mono:wght@400;500&family=Inter:wght@400;500;600&display=swap" rel="stylesheet">
+<style>
+/* ---------- Tokens (same as homepage + Archive Log) ---------- */
+:root{
+  --bg:#0a0b0d; --panel:#15171b; --panel-raised:#1b1e23; --line:#262930;
+  --ink:#e9eaed; --ink-dim:#8b8f98; --ink-faint:#565a63;
+  --accent:#4a9eff; --accent-dim:rgba(74,158,255,.25); --accent-glow:rgba(74,158,255,.15);
+  --work:#6fae8f; --project:#b3a369;
+  --display:'Space Grotesk',sans-serif; --mono:'JetBrains Mono','Courier New',monospace;
+  --sans:'Inter',-apple-system,BlinkMacSystemFont,sans-serif;
+}
+*{margin:0;padding:0;box-sizing:border-box}
+html{scroll-behavior:smooth}
+body{background:var(--bg);color:var(--ink);font-family:var(--sans);overflow-x:hidden;
+  background-image:radial-gradient(ellipse 900px 500px at 50% 0%,var(--accent-glow),transparent 60%);background-repeat:no-repeat}
+a{color:inherit}
+::selection{background:var(--accent-dim)}
+
+/* ---------- Privacy notice (Crow Notice pattern) ---------- */
+.notice-overlay{position:fixed;inset:0;z-index:100;background:rgba(5,5,6,.82);backdrop-filter:blur(4px);
+  display:flex;align-items:center;justify-content:center;padding:20px;transition:opacity .3s ease}
+.notice-overlay.hidden{opacity:0;pointer-events:none}
+.notice-card{background:var(--panel);border:1px solid var(--line);border-radius:10px;max-width:460px;width:100%;
+  padding:28px 26px 24px;box-shadow:0 20px 60px rgba(0,0,0,.5);animation:rise .4s ease}
+@keyframes rise{from{opacity:0;transform:translateY(14px)}to{opacity:1;transform:none}}
+.kicker{font-family:var(--mono);font-size:11px;letter-spacing:.12em;text-transform:uppercase;color:var(--accent);margin-bottom:14px}
+.notice-card h2{font-family:var(--display);font-size:1.4rem;margin-bottom:12px;line-height:1.3}
+.notice-card p{color:var(--ink-dim);font-size:.92rem;line-height:1.6;margin-bottom:10px}
+.notice-card p strong{color:var(--ink);font-weight:600}
+.notice-actions{margin-top:20px;display:flex;justify-content:flex-end}
+.btn{font-family:var(--mono);font-size:12px;letter-spacing:.05em;background:var(--accent);color:#04101f;border:none;
+  padding:10px 18px;border-radius:6px;cursor:pointer;font-weight:500;text-decoration:none;display:inline-block;
+  transition:transform .15s ease,box-shadow .15s ease}
+.btn:hover{transform:translateY(-1px);box-shadow:0 6px 18px var(--accent-dim)}
+.btn:focus-visible,.pill:focus-visible{outline:2px solid var(--accent);outline-offset:3px}
+
+/* ---------- Header / footer ---------- */
+header{display:flex;justify-content:space-between;align-items:center;padding:26px clamp(20px,5vw,56px);
+  font-family:var(--mono);font-size:12px;letter-spacing:.08em;color:var(--ink-dim)}
+.brand{display:flex;align-items:center;gap:10px;color:var(--ink);font-family:var(--display);font-weight:700;font-size:15px;text-decoration:none}
+header nav{display:flex;gap:22px}
+header nav a{text-decoration:none;color:var(--ink-dim);transition:color .15s ease}
+header nav a:hover,header nav a.current{color:var(--accent)}
+main{padding:0 clamp(20px,5vw,56px)}
+.wrap{max-width:980px;margin:0 auto}
+footer{border-top:1px solid var(--line);padding:24px clamp(20px,5vw,56px) 30px;display:flex;justify-content:space-between;
+  flex-wrap:wrap;gap:10px;font-family:var(--mono);font-size:11px;color:var(--ink-faint);letter-spacing:.06em}
+footer .foot-links{display:flex;gap:18px}
+footer .foot-links a{text-decoration:none;color:var(--ink-faint)}
+footer .foot-links a:hover{color:var(--accent)}
+
+/* ---------- Hero ---------- */
+.hero{display:grid;grid-template-columns:1fr 200px;gap:50px;align-items:center;padding:50px 0 40px}
+.eyebrow,.section-label{font-family:var(--mono);font-size:11px;letter-spacing:.16em;text-transform:uppercase;color:var(--accent);display:block;margin-bottom:14px}
+h1{font-family:var(--display);font-weight:700;font-size:clamp(2.4rem,6vw,3.6rem);line-height:1.05;letter-spacing:-.01em}
+h1 .dim{color:var(--ink-faint)}
+.role{font-family:var(--mono);font-size:.9rem;color:var(--ink-dim);margin:14px 0 18px}
+.intro{color:var(--ink-dim);line-height:1.75;max-width:600px;margin-bottom:22px}
+.facts{display:flex;flex-wrap:wrap;gap:8px;margin-bottom:22px}
+.fact,.chip{font-family:var(--mono);font-size:11.5px;color:var(--ink-dim);background:var(--panel);border:1px solid var(--line);padding:6px 12px;border-radius:999px}
+.chip.blue{color:var(--accent);background:var(--accent-glow);border-color:var(--accent-dim)}
+.privacy-line{font-family:var(--mono);font-size:.8rem;color:var(--ink-faint);border-left:2px solid var(--accent-dim);padding-left:14px;line-height:1.7;max-width:560px}
+.crow-perch{text-align:center;animation:bob 4.5s ease-in-out infinite}
+.crow-ring{width:170px;height:170px;margin:0 auto;border-radius:50%;background:var(--panel);border:1px solid var(--line);
+  display:flex;align-items:center;justify-content:center;font-size:76px;box-shadow:0 0 60px var(--accent-glow)}
+@keyframes bob{0%,100%{transform:translateY(0)}50%{transform:translateY(-6px)}}
+
+/* ---------- Stats ---------- */
+.stats{display:grid;grid-template-columns:repeat(4,1fr);background:var(--panel);border:1px solid var(--line);border-radius:8px;overflow:hidden}
+.stat{padding:22px;text-align:center;border-right:1px solid var(--line)}
+.stat:last-child{border-right:none}
+.stat-n{font-family:var(--display);font-size:2rem;font-weight:700}
+.stat-l{font-family:var(--mono);font-size:10.5px;letter-spacing:.08em;text-transform:uppercase;color:var(--ink-faint);margin-top:4px}
+
+/* ---------- Sections ---------- */
+.block{padding:70px 0 0;border-top:1px solid var(--line);margin-top:70px}
+.block.first{border-top:none;margin-top:40px;padding-top:0}
+.block h2{font-family:var(--display);font-size:clamp(1.5rem,3.2vw,2rem);margin-bottom:10px}
+.lead{color:var(--ink-dim);line-height:1.6;max-width:600px;margin-bottom:26px;font-size:.93rem}
+.panel{background:var(--panel);border:1px solid var(--line);border-radius:8px;padding:22px 24px}
+.card-grid{display:grid;grid-template-columns:repeat(2,1fr);gap:14px}
+.card{background:var(--panel);border:1px solid var(--line);border-radius:8px;padding:18px 20px;transition:border-color .2s ease,transform .2s ease}
+.card:hover{border-color:var(--accent-dim);transform:translateY(-2px)}
+.card .date{font-family:var(--mono);font-size:10.5px;letter-spacing:.08em;color:var(--ink-faint);margin-bottom:8px}
+.card h3{font-family:var(--display);font-size:1.05rem;margin-bottom:4px;line-height:1.3}
+.card .place{font-size:.85rem;color:var(--ink-dim);margin-bottom:10px}
+.card p{font-size:.85rem;color:var(--ink-dim);line-height:1.6}
+.card ul{margin:8px 0 0 16px}
+.card li{font-size:.84rem;color:var(--ink-dim);line-height:1.6;margin-bottom:4px}
+.chips{display:flex;flex-wrap:wrap;gap:6px;margin-top:12px}
+.chips .chip{font-size:10.5px;padding:4px 10px}
+.badge{font-family:var(--mono);font-size:10px;letter-spacing:.06em;text-transform:uppercase;padding:3px 9px;border-radius:999px;
+  color:var(--accent);background:rgba(74,158,255,.12);margin-left:6px;vertical-align:2px;white-space:nowrap}
+.card.work .badge,.card.work .date{color:var(--work)} .card.work .badge{background:rgba(111,174,143,.12)}
+.card.project .badge,.card.project .date{color:var(--project)} .card.project .badge{background:rgba(179,163,105,.12)}
+.about-grid{display:grid;grid-template-columns:1.4fr 1fr;gap:14px}
+.panel h3{font-family:var(--display);font-size:1.05rem;margin-bottom:12px}
+.panel p{color:var(--ink-dim);line-height:1.75;font-size:.9rem;margin-bottom:10px}
+.goals{list-style:none}
+.goals li{color:var(--ink-dim);font-size:.9rem;padding:9px 0;border-bottom:1px solid var(--line)}
+.goals li:last-child{border-bottom:none}
+.skill-group{margin-bottom:14px}
+.skill-group h4{font-family:var(--mono);font-size:10.5px;letter-spacing:.1em;text-transform:uppercase;color:var(--ink-faint);font-weight:400}
+.skills-grid{display:grid;grid-template-columns:repeat(3,1fr);gap:14px}
+.lang{display:flex;justify-content:space-between;align-items:center;padding:10px 0;border-bottom:1px solid var(--line)}
+.lang:last-child{border-bottom:none}
+.lang b{font-weight:600;font-size:.9rem}
+.lang small{display:block;font-family:var(--mono);font-size:10.5px;color:var(--ink-faint);margin-top:2px}
+.meter{display:flex;gap:4px}
+.seg{width:26px;height:6px;border-radius:3px;background:var(--line)}
+.seg.on{background:var(--accent)}
+
+/* ---------- Journey timeline (gantt) ---------- */
+.legend{display:flex;flex-wrap:wrap;gap:18px;margin-bottom:14px;font-family:var(--mono);font-size:11px;color:var(--ink-dim)}
+.legend span::before{content:'';display:inline-block;width:10px;height:10px;border-radius:3px;margin-right:8px;background:var(--accent)}
+.legend .work::before{background:var(--work)} .legend .project::before{background:var(--project)}
+.gantt-scroll{overflow-x:auto}
+.gantt{display:block;width:100%;min-width:720px;height:auto}
+.g-grid{stroke:var(--line)} .g-year{fill:var(--ink-faint);font-size:12px;text-anchor:middle;font-family:var(--mono)}
+.g-label{fill:var(--ink-dim);font-size:13px;pointer-events:none}
+.g-now{stroke:#b3676f;stroke-dasharray:4 4} .g-now-l{fill:#b3676f;font-size:11px;font-family:var(--mono)}
+.g-hit{fill:transparent;cursor:pointer} .g-hit:hover,.g-hit.active{fill:rgba(255,255,255,.035)}
+.g-bar{fill:var(--accent);opacity:.85;cursor:pointer;transition:opacity .2s ease}
+.g-bar.work{fill:var(--work)} .g-bar.project{fill:var(--project)}
+.g-bar:hover{opacity:1} .g-bar:focus{outline:none;stroke:#fff;stroke-width:2}
+.gantt.has-active .g-bar{opacity:.3} .gantt.has-active .g-bar.active{opacity:1}
+.detail{margin-top:16px;background:var(--bg);border:1px solid var(--line);border-left:3px solid var(--accent);border-radius:8px;padding:18px 20px;min-height:120px}
+.detail.work{border-left-color:var(--work)} .detail.project{border-left-color:var(--project)}
+.detail-empty{color:var(--ink-faint);font-family:var(--mono);font-size:.82rem;line-height:1.6}
+.detail h3{font-family:var(--display);font-size:1.1rem;margin:8px 0 4px}
+.detail .meta{font-size:.85rem;color:var(--ink-dim)}
+.detail ul{margin:10px 0 0 16px} .detail li{font-size:.84rem;color:var(--ink-dim);line-height:1.6;margin-bottom:3px}
+
+/* ---------- Contact ---------- */
+.contact{text-align:center;border:1px dashed var(--line);border-radius:8px;padding:44px 24px}
+.contact h2{margin-bottom:10px}
+.contact p{color:var(--ink-dim);max-width:480px;margin:0 auto 18px;line-height:1.7;font-size:.92rem}
+.contact .note{font-family:var(--mono);font-size:.78rem;color:var(--ink-faint);margin:0 auto}
+
+.reveal{opacity:0;transform:translateY(18px);transition:opacity .6s ease,transform .6s ease}
+.reveal.visible{opacity:1;transform:none}
+@media (max-width:900px){
+  .hero{grid-template-columns:1fr;text-align:center;gap:26px}.crow-perch{order:-1}
+  .intro,.privacy-line{margin-left:auto;margin-right:auto;text-align:left}.facts{justify-content:center}
+  .about-grid,.skills-grid,.card-grid{grid-template-columns:1fr}
+  .stats{grid-template-columns:repeat(2,1fr)}.stat:nth-child(2){border-right:none}.stat:nth-child(-n+2){border-bottom:1px solid var(--line)}
+}
+@media (max-width:640px){header{flex-direction:column;gap:14px;align-items:flex-start}}
+@media (prefers-reduced-motion:reduce){.crow-perch{animation:none}.reveal{opacity:1;transform:none;transition:none}html{scroll-behavior:auto}}
+</style>
+</head>
+<body>
+
+<!-- Privacy notice: shown once per session, reuses the Crow Notice look -->
+<div class="notice-overlay" id="notice">
+  <div class="notice-card" role="dialog" aria-modal="true" aria-labelledby="noticeTitle">
+    <div class="kicker">🪶 Crow Notice · Partial record</div>
+    <h2 id="noticeTitle">This isn't the full file.</h2>
+    <p>This page is <strong>not my complete personal information</strong>. I don't want sensitive details put online, so some things have been left out or replaced on purpose.</p>
+    <p>If you're genuinely interested in working together or want to know more, <strong>please contact me directly</strong> — details are shared privately, and only if you're interested.</p>
+    <div class="notice-actions"><button class="btn" id="noticeOk">Understood →</button></div>
+  </div>
+</div>
+
+<header>
+  <a class="brand" href="index.html"><span aria-hidden="true">🐦‍⬛</span> Corvus Archive</a>
+  <nav>
+    <a href="index.html#about">About</a>
+    <a href="archive-log.html">Archive Log</a>
+    <a href="about.html" class="current">About Me</a>
+  </nav>
+</header>
+
+<main><div class="wrap">
+
+  <!-- Hero: alias only. No real name, email or phone anywhere on this page. -->
+  <section class="hero">
+    <div>
+      <span class="eyebrow">Field file · partial record</span>
+      <h1><span class="dim">Corvs /</span><br>Lupis</h1>
+      <p class="role" id="role"></p>
+      <p class="intro" id="intro"></p>
+      <div class="facts" id="facts"></div>
+      <p class="privacy-line">// this is a partial profile. Sensitive details are kept offline on purpose — get in touch if you're interested.</p>
+    </div>
+    <div class="crow-perch"><div class="crow-ring" aria-label="crow">🐦‍⬛</div></div>
+  </section>
+
+  <div class="stats reveal" id="stats"></div>
+
+  <section class="block reveal" id="journey">
+    <span class="section-label">The journey</span>
+    <h2>Study, work and projects at a glance</h2>
+    <p class="lead">Hover or tap a bar to open the record behind it. Bars touching the red line are still going.</p>
+    <div class="panel">
+      <div class="legend"><span>Study</span><span class="work">Internship</span><span class="project">Project</span></div>
+      <div class="gantt-scroll"><svg class="gantt" id="gantt" aria-label="Timeline of study, internships and projects"></svg></div>
+      <div class="detail" id="detail" aria-live="polite"><div class="detail-empty">// pick a bar above to open its record.</div></div>
+    </div>
+  </section>
+
+  <section class="block reveal" id="about">
+    <span class="section-label">About</span>
+    <h2>A quick introduction</h2>
+    <p class="lead">Where I'm coming from and where I'd like to go next.</p>
+    <div class="about-grid">
+      <div class="panel" id="whoPanel"></div>
+      <div class="panel"><h3>What I'm aiming for</h3><ul class="goals" id="goals"></ul></div>
+    </div>
+  </section>
+
+  <section class="block reveal" id="education"><span class="section-label">Education</span><h2>Where I've studied</h2><p class="lead"></p><div class="card-grid" id="eduGrid"></div></section>
+  <section class="block reveal" id="experience"><span class="section-label">Experience</span><h2>Where I've worked</h2><p class="lead">Two web design internships, nine months in total.</p><div class="card-grid" id="workGrid"></div></section>
+
+  <section class="block reveal" id="skills">
+    <span class="section-label">Skills</span><h2>What I can do</h2><p class="lead">Technical skills, people skills and the languages I speak.</p>
+    <div class="skills-grid" id="skillsGrid"></div>
+  </section>
+
+  <section class="block reveal" id="projects"><span class="section-label">Projects</span><h2>Things I've built</h2><p class="lead">A hardware project and a web project I'm still growing.</p><div class="card-grid" id="projGrid"></div></section>
+  <section class="block reveal" id="origami"><span class="section-label">Beyond the screen</span><h2>Origami &amp; cultural activities</h2><p class="lead">Origami is my personal interest — it has taken me to workshops, cultural events and an upcoming forum.</p><div class="card-grid" id="origamiGrid"></div></section>
+
+  <section class="block reveal" id="contact" style="margin-bottom:90px">
+    <div class="contact">
+      <span class="section-label">Contact</span>
+      <h2>Interested? Reach out.</h2>
+      <p>If you have an internship, a project or a question about my work, I'd be happy to hear from you. My email isn't written out on the page — the button opens your mail app.</p>
+      <div id="contactAction"></div>
+      <p class="note">References available on request.</p>
+    </div>
+  </section>
+
+</div></main>
+
+<footer>
+  <span>© <span id="year"></span> Corvus Archive — one crow, no investors</span>
+  <div class="foot-links"><a href="index.html#about">About</a><a href="archive-log.html">Archive Log</a><a href="about.html">About Me</a></div>
+</footer>
+
+<script>
+document.getElementById('year').textContent = new Date().getFullYear();
+
+/* =====================================================
+   PRIVACY NOTICE — once per session, same pattern as the homepage
+===================================================== */
+const notice = document.getElementById('notice');
+function closeNotice(){ notice.classList.add('hidden'); try{ sessionStorage.setItem('corvus-about-notice','1'); }catch(e){} }
+try{ if(sessionStorage.getItem('corvus-about-notice') === '1') notice.classList.add('hidden'); }catch(e){}
+document.getElementById('noticeOk').addEventListener('click', closeNotice);
+notice.addEventListener('click', e => { if(e.target === notice) closeNotice(); });
+document.addEventListener('keydown', e => { if(e.key === 'Escape') closeNotice(); });
+
+/* =====================================================
+   PROFILE DATA — everything on the page renders from here.
+   Deliberately no real name, email or phone number.
+   The email is split into parts and only assembled when the
+   page loads, so the full address never appears as button text
+   or as plain text in the markup.
+===================================================== */
+const profile = {
+  role: "Networking & Security student · Web developer",
+  intro: "I like building things that work in the real world, from websites and automations to a Raspberry Pi traffic-light prototype. I'm studying Computer Networking and Security, and I'm looking for hands-on experience in data centre operations and IT infrastructure.",
+  facts: ["📍 Penang · Subang Jaya, Malaysia", "🎓 Sunway University", "🔎 Looking for data centre & IT infrastructure experience"],
+  stats: [["9","Months of internships"],["2","Diplomas completed"],["3.69","Latest CGPA",2],["4","Languages spoken"]],
+  who: [
+    "I completed a Diploma in Computer Science and I'm now studying for a BSc (Hons) in Information Technology, majoring in Computer Networking and Security. I have a good grounding in computer hardware, networking, operating systems and programming, and I pick up new tools quickly.",
+    "Before computer science I studied multimedia design, so I'm comfortable with the design side of the web as well as the technical side. Outside of tech, my personal interest is origami."
+  ],
+  goals: ["🖥️ Data centre operations","🌐 IT infrastructure","🛠️ Hands-on, practical experience","📚 Learning new things quickly"],
+  skills: {
+    technical: [["Programming & web",["Python","PowerShell","SQL","HTML / CSS / JS"]],["Systems & hardware",["Computer hardware","Windows / Linux","Raspberry Pi"]],["Platforms & tools",["Supabase","Vercel","Oracle","WordPress","Elementor","OpenCV","Android Studio"]]],
+    people: ["Problem solving","Communication","Independent working","Critical thinking","Attention to detail","Team collaboration"],
+    languages: [["Chinese","Advanced",3],["English","Intermediate",2],["Hokkien","Beginner",1],["Malay","Beginner",1]]
+  },
+  contact: { label: "Email me", user: "gsohzhin", domain: "gmail.com" }
+};
+
+/* One list feeds the timeline, Education, Experience and Projects.
+   noChart rows appear in cards only. */
+const rows = [
+  { type:'study', label:'Diploma · Multimedia Design', from:[2022,8], to:[2024,8], title:'Diploma in Multimedia Communication Design', place:'Han Chiang University College of Communication, Georgetown, Penang', range:'Aug 2022 – Aug 2024', badge:'CGPA 3.07', points:['Studied design and multimedia tools, along with the basics of building websites.'], tools:['Photoshop','Illustrator','Premiere Pro','After Effects','Figma','WordPress','HTML','CSS'] },
+  { type:'study', label:'Diploma · Computer Science', from:[2024,8], to:[2026,8], title:'Diploma in Computer Science', place:'Sunway College, Subang Jaya, Selangor', range:'Aug 2024 – Aug 2026', badge:'CGPA 3.69', points:['Coursework centred on data and AI tools alongside programming.'], tools:['Databricks','Apache Spark','Qlik Sense','Anaconda Python','PyTorch'] },
+  { type:'study', label:'BSc · Networking & Security', from:[2026,9], to:[2026,12], title:'BSc (Hons) Information Technology', place:'Sunway University, Subang Jaya, Selangor · Computer Networking and Security', range:'Sep 2026 – Present', badge:'In progress', points:['Specialising in networking and security, with data centre operations and IT infrastructure as the goal.'], tools:[] },
+  { type:'study', noChart:true, title:'SPM · Full Science', place:'SMJK Phor Tay, Bayan Lepas, Penang', range:'2017 – 2021', badge:'', points:[], tools:['Mathematics · A','Physics · C+','Additional Mathematics · C+'] },
+  { type:'work', label:'Internship · The Garden Dental', from:[2024,1], to:[2024,3], title:'Web Designer Intern', place:'The Garden Dental', range:'Jan 2024 – Mar 2024 · 3 months', badge:'', points:['Designed the company website with WordPress, HTML and CSS.','Created website icons to improve the look and usability.','Managed Instagram Stories to engage customers online.'], tools:['WordPress','HTML','CSS','Instagram'] },
+  { type:'work', label:'Internship · EasyParcel', from:[2026,4], to:[2026,9], title:'Web Designer Intern, Marketing Department', place:'EasyParcel Sdn Bhd', range:'Apr 2026 – Sep 2026 · 6 months', badge:'', points:['Built a PowerShell web scraper to automate courier data collection.','Set up email automation and API workflows with Vercel and Oracle, linking Elementor Forms to Brevo.','Fixed static IP issues affecting web services and API integrations.','Designed and maintained pages in WordPress and Elementor.','Kept SEO and AEO content and Google Ads sitelinks up to date.'], tools:['PowerShell','Vercel','Oracle','Brevo','WordPress','Elementor','SEO'] },
+  { type:'project', label:'Smart Traffic Light System', from:[2025,9], to:[2026,3], title:'Smart Traffic Light System', place:'Final year project', range:'Sep 2025 – Mar 2026', badge:'', points:['A real-time Raspberry Pi prototype that changes green-light time based on live camera data.','Estimates traffic density by measuring detected pixel area in set road regions (OpenCV).','Drives LEDs and TM1637 countdown timers over GPIO, with camera, processing, control and timers running in parallel threads.','Switched from counting vehicles to measuring pixel area, which eased the load on the Raspberry Pi.'], tools:['Raspberry Pi','Python','OpenCV','GPIO','Multithreading'] },
+  { type:'project', label:'Personal web platform', from:[2026,4], to:[2026,12], title:'Personal Web & Application Platform', place:'Personal project · ongoing', range:'Apr 2026 – Present', badge:'Ongoing', points:['A web platform on Vercel and Supabase, with Oracle planned for later.','Custom web pages and Android apps built in Android Studio.','A basic notification reader for desktop and mobile.'], tools:['Vercel','Supabase','Oracle (planned)','Android Studio'] }
+];
+
+const origami = [
+  { icon:'🏢', tag:'Workshop · 2 days', title:'Origami Workshop Facilitator', place:'Micron', text:'Assisted in running a two-day origami workshop at Micron.' },
+  { icon:'🎌', tag:'Workshop · Japanese cultural event', title:'Origami Workshop Facilitator', place:'AEON Mall Shah Alam', text:'Assisted with an origami workshop as part of a Japanese cultural event supported by the Embassy of Japan in Malaysia.' },
+  { icon:'🐉', tag:'Large-scale model', title:'Origami Model Contributor', place:'Chinese New Year cultural event, Penang', text:'Created a large-scale zodiac origami model, folded from a single 100 × 100 cm sheet into a finished piece of about 35 × 35 × 35 cm.' },
+  { icon:'🎤', tag:'Forum', badge:'Upcoming · Late 2026', title:'Origami Day Forum Participant', place:'Origami Day forum', text:'Selected to take part in an upcoming Origami Day forum in late 2026.' }
+];
+
+/* =====================================================
+   RENDER HELPERS
+===================================================== */
+function h(tag, cls, text){ const n = document.createElement(tag); if(cls) n.className = cls; if(text !== undefined) n.textContent = text; return n; }
+function chips(list, cls){ const w = h('div','chips'); list.forEach(t => w.appendChild(h('span','chip' + (cls ? ' ' + cls : ''), t))); return w; }
+
+function recordCard(r){
+  const c = h('article','card ' + r.type);
+  c.appendChild(h('div','date', r.range.toUpperCase()));
+  const t = h('h3','', r.title);
+  if(r.badge) t.appendChild(h('span','badge', r.badge));
+  c.appendChild(t);
+  c.appendChild(h('p','place', r.place));
+  if(r.points.length){ const ul = h('ul'); r.points.forEach(p => ul.appendChild(h('li','',p))); c.appendChild(ul); }
+  if(r.tools.length) c.appendChild(chips(r.tools));
+  return c;
+}
+
+function renderStatic(){
+  document.getElementById('role').textContent = profile.role;
+  document.getElementById('intro').textContent = profile.intro;
+  const facts = document.getElementById('facts');
+  profile.facts.forEach(f => facts.appendChild(h('span','fact',f)));
+
+  const stats = document.getElementById('stats');
+  profile.stats.forEach(([v,l,d]) => {
+    const s = h('div','stat'); const n = h('div','stat-n', v);
+    n.dataset.value = v; n.dataset.decimals = d || 0; s.appendChild(n); s.appendChild(h('div','stat-l',l)); stats.appendChild(s);
+  });
+
+  const who = document.getElementById('whoPanel'); who.appendChild(h('h3','','Who I am'));
+  profile.who.forEach(p => who.appendChild(h('p','',p)));
+  profile.goals.forEach(g => document.getElementById('goals').appendChild(h('li','',g)));
+
+  rows.filter(r => r.type === 'study').forEach(r => document.getElementById('eduGrid').appendChild(recordCard(r)));
+  rows.filter(r => r.type === 'work').forEach(r => document.getElementById('workGrid').appendChild(recordCard(r)));
+  rows.filter(r => r.type === 'project').forEach(r => document.getElementById('projGrid').appendChild(recordCard(r)));
+  document.querySelector('#education .lead').textContent = 'Three programmes so far, with the latest still in progress.';
+
+  const sg = document.getElementById('skillsGrid');
+  const tech = h('div','panel'); tech.appendChild(h('h3','','Technical'));
+  profile.skills.technical.forEach(([name, list]) => { const g = h('div','skill-group'); g.appendChild(h('h4','',name)); g.appendChild(chips(list)); tech.appendChild(g); });
+  const ppl = h('div','panel'); ppl.appendChild(h('h3','','People skills')); ppl.appendChild(chips(profile.skills.people));
+  const lang = h('div','panel'); lang.appendChild(h('h3','','Languages'));
+  profile.skills.languages.forEach(([n, lvl, on]) => {
+    const row = h('div','lang'); const left = h('div'); left.appendChild(h('b','',n)); left.appendChild(h('small','',lvl));
+    const m = h('div','meter'); for(let i = 0; i < 3; i++) m.appendChild(h('span','seg' + (i < on ? ' on' : ''))); row.appendChild(left); row.appendChild(m); lang.appendChild(row);
+  });
+  [tech, ppl, lang].forEach(p => sg.appendChild(p));
+
+  origami.forEach(o => {
+    const c = h('article','card'); c.appendChild(h('div','date', (o.icon + '  ' + o.tag).toUpperCase()));
+    const t = h('h3','',o.title); if(o.badge) t.appendChild(h('span','badge',o.badge)); c.appendChild(t);
+    c.appendChild(h('p','place',o.place)); c.appendChild(h('p','',o.text)); document.getElementById('origamiGrid').appendChild(c);
+  });
+
+  // Contact: only shows a button if a contact method has been configured above.
+  const slot = document.getElementById('contactAction');
+  if(profile.contact && profile.contact.user && profile.contact.domain){
+    const a = h('a','btn', profile.contact.label || 'Email me');
+    a.href = 'mailto:' + profile.contact.user + '@' + profile.contact.domain;
+    slot.appendChild(a);
+  } else { slot.appendChild(h('p','note','// contact details are shared privately, on request.')); }
+}
+
+/* =====================================================
+   JOURNEY TIMELINE (SVG gantt)
+===================================================== */
+const NS = 'http://www.w3.org/2000/svg';
+const FIRST = 2022, LAST = Math.max(2026, new Date().getFullYear()), MONTHS = (LAST - FIRST + 1) * 12;
+const typeNames = { study:'Study', work:'Internship', project:'Project' };
+const chartRows = rows.filter(r => !r.noChart);
+const bars = [], hits = [];
+function sv(name, attrs, text){ const n = document.createElementNS(NS, name); for(const k in attrs) n.setAttribute(k, attrs[k]); if(text) n.textContent = text; return n; }
+const mi = (y, m) => (y - FIRST) * 12 + (m - 1);
+
+function showDetail(i){
+  const r = chartRows[i], box = document.getElementById('detail');
+  box.className = 'detail ' + r.type; box.textContent = '';
+  const top = h('div','chips'); top.style.marginTop = '0';
+  top.appendChild(h('span','chip blue', typeNames[r.type])); if(r.badge) top.appendChild(h('span','chip', r.badge));
+  box.appendChild(top); box.appendChild(h('h3','',r.title)); box.appendChild(h('div','meta', r.place + ' · ' + r.range));
+  const ul = h('ul'); r.points.forEach(p => ul.appendChild(h('li','',p))); box.appendChild(ul);
+  if(r.tools.length) box.appendChild(chips(r.tools));
+  document.getElementById('gantt').classList.add('has-active');
+  bars.forEach((b, k) => b.classList.toggle('active', k === i)); hits.forEach((x, k) => x.classList.toggle('active', k === i));
+}
+
+function drawTimeline(){
+  const g = document.getElementById('gantt'), lw = 240, right = 990, top = 38, rh = 36;
+  const height = top + chartRows.length * rh + 14, step = (right - lw) / MONTHS;
+  g.setAttribute('viewBox', '0 0 1000 ' + height);
+  for(let y = 0; y <= LAST - FIRST + 1; y++){
+    const x = lw + y * 12 * step;
+    g.appendChild(sv('line', { class:'g-grid', x1:x, x2:x, y1:26, y2:height - 6 }));
+    if(y <= LAST - FIRST) g.appendChild(sv('text', { class:'g-year', x:x + 6 * step, y:16 }, String(FIRST + y)));
+  }
+  chartRows.forEach((r, i) => {
+    const y = top + i * rh, s = mi(r.from[0], r.from[1]), e = mi(r.to[0], r.to[1]) + 1;
+    const hit = sv('rect', { class:'g-hit', x:0, y:y, width:right, height:rh, rx:6 }); g.appendChild(hit);
+    g.appendChild(sv('text', { class:'g-label', x:8, y:y + 22 }, r.label));
+    const bar = sv('rect', { class:'g-bar ' + r.type, x:lw + s * step, y:y + 7, width:(e - s) * step, height:22, rx:6, tabindex:0, role:'button', 'aria-label':r.title + ', ' + r.range });
+    g.appendChild(bar); hits.push(hit); bars.push(bar);
+    [hit, bar].forEach(t => { t.addEventListener('mouseenter', () => showDetail(i)); t.addEventListener('click', () => showDetail(i)); });
+    bar.addEventListener('focus', () => showDetail(i));
+  });
+  // "Now" marker follows today's date automatically
+  const now = new Date(), nx = lw + (mi(now.getFullYear(), now.getMonth() + 1) + now.getDate() / 31) * step;
+  g.appendChild(sv('line', { class:'g-now', x1:nx, x2:nx, y1:26, y2:height - 6 }));
+  g.appendChild(sv('text', { class:'g-now-l', x:nx - 4, y:16, 'text-anchor':'end' }, 'Now'));
+}
+
+/* =====================================================
+   MOTION — scroll reveal + stat count-up
+===================================================== */
+function countUp(el){
+  const target = Number(el.dataset.value), dec = Number(el.dataset.decimals); let t0 = null;
+  (function frame(t){ if(t0 === null) t0 = t; const p = Math.min((t - t0) / 1200, 1); el.textContent = (target * p).toFixed(dec); if(p < 1) requestAnimationFrame(frame); })(performance.now());
+}
+function reveal(){
+  const items = document.querySelectorAll('.reveal');
+  if(!('IntersectionObserver' in window)){ items.forEach(i => i.classList.add('visible')); return; }
+  const io = new IntersectionObserver(es => es.forEach(en => {
+    if(!en.isIntersecting) return;
+    en.target.classList.add('visible'); io.unobserve(en.target);
+    if(en.target.id === 'stats') en.target.querySelectorAll('.stat-n').forEach(countUp);
+  }), { threshold: .12 });
+  items.forEach(i => io.observe(i));
+}
+
+renderStatic(); drawTimeline(); reveal();
+</script>
+</body>
+</html>
