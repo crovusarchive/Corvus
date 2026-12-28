@@ -429,13 +429,16 @@
       if(e.key === 'Escape') close();
     });
 
-    ['navStatusLink', 'footStatusLink'].forEach(id => {
-      const link = document.getElementById(id);
+    // Delegated on document rather than bound directly to the links:
+    // header.html/footer.html are injected asynchronously (fetch), and
+    // this script can run before that injection finishes, which would
+    // leave navStatusLink/footStatusLink unbound if we looked them up
+    // just once here.
+    document.addEventListener('click', (e) => {
+      const link = e.target.closest('#navStatusLink, #footStatusLink');
       if(link){
-        link.addEventListener('click', (e) => {
-          e.preventDefault();
-          open();
-        });
+        e.preventDefault();
+        open();
       }
     });
 
