@@ -317,15 +317,8 @@
 </head>
 <body>
 
-  <header>
-    <a class="brand" href="/"><span class="crow-mark" aria-hidden="true">🐦‍⬛</span> Corvus Archive</a>
-    <nav>
-      <a href="/#about">About</a>
-      <a href="/#faq">Ask</a>
-      <a href="/#hoard">Hoard</a>
-      <a href="/#notes">Notes</a>
-    </nav>
-  </header>
+  <!-- Header is loaded from header.html at runtime, see includeHTML() below -->
+  <div id="site-header"></div>
 
   <main>
     <section class="missing">
@@ -406,18 +399,36 @@
   <!-- Archive status — tiny, subtle, feels like part of the system rather than a UI element -->
   <p class="archive-status">Archive status — one record currently missing.</p>
 
-  <footer>
-    <span>© <span id="year"></span> Corvus Archive — one crow, no investors</span>
-    <div class="foot-links">
-      <a href="/#about">About</a>
-      <a href="/#faq">Ask</a>
-      <a href="/#hoard">Hoard</a>
-      <a href="/#notes">Notes</a>
-    </div>
-  </footer>
+  <!-- Footer is loaded from footer.html at runtime, see includeHTML() below -->
+  <div id="site-footer"></div>
 
   <script>
-    document.getElementById('year').textContent = new Date().getFullYear();
+    /* ================================
+       Partial loader — pulls header.html / footer.html into the page.
+       Edit those files to change the header/footer on every page
+       that includes this same loader block.
+    ================================ */
+    async function includeHTML(url, targetId){
+      const target = document.getElementById(targetId);
+      try{
+        const res = await fetch(url);
+        if(!res.ok) throw new Error(`${url} responded ${res.status}`);
+        target.innerHTML = await res.text();
+      }catch(err){
+        console.error(`Could not load ${url}:`, err);
+        target.innerHTML = `<!-- failed to load ${url} -->`;
+      }
+    }
+
+    Promise.all([
+      includeHTML('header.html', 'site-header'),
+      includeHTML('footer.html', 'site-footer')
+    ]).then(() => {
+      const yearEl = document.getElementById('year');
+      if(yearEl) yearEl.textContent = new Date().getFullYear();
+      // Note: 404 is never itself a nav destination, so no link gets
+      // the "current" class here — that's expected.
+    });
 
     /* ================================
        Missing-record messages — one random
