@@ -542,15 +542,8 @@
 </head>
 <body>
 
-  <header>
-    <a class="brand" href="index.html"><span class="crow-mark" aria-hidden="true">🐦‍⬛</span> Corvus Archive</a>
-    <nav>
-      <a href="index.html#about">About</a>
-      <a href="index.html#faq">Ask</a>
-      <a href="#status" id="navStatusLink">Status</a>
-      <a href="#log" class="current">Archive Log</a>
-    </nav>
-  </header>
+  <!-- Header is loaded from header.html at runtime, see includeHTML() below -->
+  <div id="site-header"></div>
 
   <main>
     <!-- ================================
@@ -594,18 +587,40 @@
     </section>
   </main>
 
-  <footer>
-    <span>© <span id="year"></span> Corvus Archive — one crow, no investors</span>
-    <div class="foot-links">
-      <a href="index.html#about">About</a>
-      <a href="index.html#faq">Ask</a>
-      <a href="#status" id="footStatusLink">Status</a>
-      <a href="#log">Archive Log</a>
-    </div>
-  </footer>
+  <!-- Footer is loaded from footer.html at runtime, see includeHTML() below -->
+  <div id="site-footer"></div>
 
   <script>
-    document.getElementById('year').textContent = new Date().getFullYear();
+    /* ================================
+       Partial loader — pulls header.html / footer.html into the page.
+       Edit those files to change the header/footer on every page
+       that includes this same loader block.
+    ================================ */
+    async function includeHTML(url, targetId){
+      const target = document.getElementById(targetId);
+      try{
+        const res = await fetch(url);
+        if(!res.ok) throw new Error(`${url} responded ${res.status}`);
+        target.innerHTML = await res.text();
+      }catch(err){
+        console.error(`Could not load ${url}:`, err);
+        target.innerHTML = `<!-- failed to load ${url} -->`;
+      }
+    }
+
+    Promise.all([
+      includeHTML('header.html', 'site-header'),
+      includeHTML('footer.html', 'site-footer')
+    ]).then(() => {
+      const yearEl = document.getElementById('year');
+      if(yearEl) yearEl.textContent = new Date().getFullYear();
+
+      // Highlight whichever nav/footer link matches the current page
+      const page = location.pathname.split('/').pop() || 'index.html';
+      document.querySelectorAll('[data-match]').forEach(a => {
+        a.classList.toggle('current', a.getAttribute('data-match') === page);
+      });
+    });
 
     /* =====================================================
        ARCHIVE RECORD STRUCTURE
