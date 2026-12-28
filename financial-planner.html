@@ -1,0 +1,634 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Financial Planner — Corvus Archive</title>
+<meta name="description" content="A personal, local-only financial planner — budget overview and a wishlist that checks in on itself.">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Space+Grotesk:wght@400;500;700&family=JetBrains+Mono:wght@400;500&family=Inter:wght@400;500;600&display=swap" rel="stylesheet">
+<!-- Shared design system (tokens, header, footer, buttons, notice modal) — see styles.css -->
+<link rel="stylesheet" href="styles.css">
+<style>
+  /* =====================================================
+     Page-specific styles only. Tokens, header, footer,
+     .btn and the notice-modal shell all come from styles.css.
+  ===================================================== */
+
+  main{ padding: 0 clamp(20px, 5vw, 56px); }
+  .wrap{ max-width: 1040px; margin: 0 auto; }
+
+  /* ---------- Hero ---------- */
+  .planner-hero{ padding: 40px 0 10px; }
+  .eyebrow, .section-label{
+    font-family: var(--mono); font-size: 11px; letter-spacing: 0.16em;
+    text-transform: uppercase; color: var(--accent); display:block; margin-bottom: 14px;
+  }
+  h1{
+    font-family: var(--display); font-weight: 700;
+    font-size: clamp(2rem, 5vw, 2.8rem); line-height: 1.1; letter-spacing: -0.01em;
+    margin-bottom: 14px;
+  }
+  .planner-sub{ color: var(--ink-dim); line-height: 1.7; max-width: 640px; margin-bottom: 16px; }
+
+  .lock-badge{
+    display:inline-flex; align-items:center; gap:8px;
+    font-family: var(--mono); font-size: 11.5px; color: var(--ink-dim);
+    background: var(--panel); border: 1px solid var(--line);
+    padding: 8px 14px; border-radius: 999px;
+    margin-bottom: 40px;
+  }
+  .lock-badge strong{ color: var(--ink); font-weight: 600; }
+
+  /* ---------- Shared section chrome ---------- */
+  section.card-section{
+    background: var(--panel);
+    border: 1px solid var(--line);
+    border-radius: 10px;
+    padding: 26px clamp(18px, 4vw, 30px);
+    margin-bottom: 26px;
+  }
+  .section-head{
+    display:flex; align-items:baseline; justify-content:space-between; gap: 14px;
+    flex-wrap: wrap; margin-bottom: 20px;
+  }
+  .section-head h2{ font-family: var(--display); font-size: 1.2rem; font-weight: 700; }
+  .section-note{ font-family: var(--mono); font-size: 11px; color: var(--ink-faint); }
+
+  /* ---------- Stat tiles ---------- */
+  .stat-row{ display:grid; grid-template-columns: repeat(auto-fit, minmax(150px, 1fr)); gap: 12px; margin-bottom: 22px; }
+  .stat-tile{
+    background: var(--panel-raised); border: 1px solid var(--line); border-radius: 8px;
+    padding: 14px 16px;
+  }
+  .stat-tile .stat-label{ font-family: var(--mono); font-size: 10.5px; letter-spacing:0.06em; text-transform:uppercase; color: var(--ink-faint); margin-bottom: 6px; display:block; }
+  .stat-tile .stat-value{ font-family: var(--display); font-size: 1.3rem; font-weight: 700; }
+  .stat-tile.warn .stat-value{ color: var(--status-misplaced, #b3676f); }
+  .stat-tile.good .stat-value{ color: var(--status-catalogued, #6fae8f); }
+
+  /* ---------- Form controls ---------- */
+  .field-row{ display:flex; flex-wrap:wrap; gap: 10px; margin-bottom: 10px; }
+  .field{ display:flex; flex-direction:column; gap: 6px; flex: 1 1 160px; }
+  .field label{ font-family: var(--mono); font-size: 10.5px; letter-spacing:0.05em; text-transform:uppercase; color: var(--ink-faint); }
+  input[type="text"], input[type="number"], select{
+    font-family: var(--sans); font-size: 13.5px; color: var(--ink);
+    background: var(--bg); border: 1px solid var(--line); border-radius: 6px;
+    padding: 9px 11px; outline: none; transition: border-color .15s ease;
+  }
+  input[type="text"]:focus, input[type="number"]:focus, select:focus{ border-color: var(--accent-dim); }
+  input::placeholder{ color: var(--ink-faint); }
+
+  .btn-ghost{
+    font-family: var(--mono); font-size: 12px; letter-spacing: 0.05em;
+    background: none; color: var(--ink-dim); border: 1px solid var(--line);
+    padding: 9px 16px; border-radius: 6px; cursor:pointer;
+    transition: border-color .15s ease, color .15s ease;
+  }
+  .btn-ghost:hover{ border-color: var(--accent-dim); color: var(--ink); }
+  .btn-small{ padding: 6px 12px; font-size: 11px; }
+  .btn-row{ display:flex; gap: 8px; flex-wrap: wrap; }
+
+  /* ---------- Budget expenses list ---------- */
+  .expense-row{ display:flex; gap: 8px; align-items:center; margin-bottom: 8px; }
+  .expense-row .field{ flex: 1 1 auto; }
+  .remove-x{
+    background:none; border:none; color: var(--ink-faint); cursor:pointer;
+    font-size: 16px; line-height:1; padding: 6px 8px; border-radius: 6px;
+    transition: color .15s ease, background .15s ease;
+  }
+  .remove-x:hover{ color: var(--status-misplaced, #b3676f); background: var(--bg); }
+
+  /* ---------- Wishlist filter pills ---------- */
+  .control-pills{ display:flex; flex-wrap:wrap; gap: 8px; margin-bottom: 18px; }
+  .pill{
+    font-family: var(--mono); font-size: 11.5px; letter-spacing: 0.03em;
+    background: var(--bg); color: var(--ink-dim); border: 1px solid var(--line);
+    padding: 7px 13px; border-radius: 999px; cursor:pointer;
+    transition: border-color .15s ease, color .15s ease, background .15s ease;
+  }
+  .pill:hover{ border-color: var(--accent-dim); color: var(--ink); }
+  .pill:focus-visible{ outline: 2px solid var(--accent); outline-offset: 2px; }
+  .pill.active{ border-color: var(--accent-dim); color: var(--accent); background: var(--accent-glow); }
+
+  /* ---------- Wishlist grid ---------- */
+  .wishlist-grid{ display:grid; grid-template-columns: repeat(auto-fill, minmax(230px, 1fr)); gap: 12px; }
+  .wish-card{
+    background: var(--panel-raised); border: 1px solid var(--line); border-radius: 8px;
+    padding: 16px; display:flex; flex-direction:column; gap: 8px;
+  }
+  .wish-card.is-stale{ border-color: var(--status-misplaced-bg, rgba(179,103,111,.4)); }
+  .wish-head{ display:flex; justify-content:space-between; align-items:flex-start; gap: 8px; }
+  .wish-name{ font-family: var(--display); font-weight: 700; font-size: 0.98rem; line-height:1.3; }
+  .wish-price{ font-family: var(--mono); font-size: 0.95rem; color: var(--accent); white-space:nowrap; }
+  .wish-meta{ font-family: var(--mono); font-size: 10.5px; color: var(--ink-faint); display:flex; flex-wrap:wrap; gap: 8px; align-items:center; }
+  .status-badge{
+    font-family: var(--mono); font-size: 10px; letter-spacing: 0.05em; text-transform: uppercase;
+    padding: 3px 9px; border-radius: 999px; white-space: nowrap;
+  }
+  .wish-actions{ display:flex; gap: 6px; flex-wrap: wrap; margin-top: 4px; }
+
+  .empty-note{ color: var(--ink-faint); font-size: 0.88rem; padding: 20px 0; text-align:center; }
+
+  /* ---------- Check-in modal (reuses .notice-card chrome from styles.css) ---------- */
+  #checkinOverlay .notice-card{ max-width: 420px; }
+  .checkin-item-name{ color: var(--ink); font-weight: 600; }
+
+  @media (max-width: 640px){
+    .stat-row{ grid-template-columns: repeat(2, 1fr); }
+  }
+</style>
+</head>
+<body>
+
+<!-- Local-only notice: shown once per session before anything else -->
+<div class="notice-overlay" id="localNotice">
+  <div class="notice-card" role="dialog" aria-modal="true" aria-labelledby="localNoticeTitle">
+    <div class="kicker"><span class="feather">🔒</span> Before you put numbers in here</div>
+    <h2 id="localNoticeTitle">This one stays on your machine.</h2>
+    <p>Everything you enter — budget, wishlist, all of it — is saved only in <strong>this browser's local storage</strong>, on this device. Nothing is sent anywhere, and the crow can't see it either. Not everyone's spending habits are the crow's business.</p>
+    <p><strong>Still under testing and being built.</strong> The data format may change as this gets refined, which can mean a reset of what's saved here. Don't rely on this as your only record yet.</p>
+    <div class="notice-actions"><button class="btn" id="localNoticeOk">Understood →</button></div>
+  </div>
+</div>
+
+<!-- Stale-item check-in: queued one at a time, appears after the notice above -->
+<div class="notice-overlay hidden" id="checkinOverlay">
+  <div class="notice-card" role="dialog" aria-modal="true" aria-labelledby="checkinTitle">
+    <div class="kicker"><span class="feather">👀</span> Still on the list a while</div>
+    <h2 id="checkinTitle">Quick check — <span class="checkin-item-name" id="checkinItemName"></span></h2>
+    <p>This has been sitting on the wishlist for a bit. Is it still a thing you want, or has it quietly become a past-tense want?</p>
+    <div class="notice-actions" style="flex-direction:column; align-items:stretch; gap:8px;">
+      <button class="btn" id="checkinStillWant">Still want it →</button>
+      <button class="btn-ghost" id="checkinBought">Already bought it</button>
+      <button class="btn-ghost" id="checkinNotWanted">Not really anymore</button>
+    </div>
+  </div>
+</div>
+
+<!-- Header is loaded from header.html at runtime, see includeHTML() below -->
+<div id="site-header"></div>
+
+<main><div class="wrap">
+
+  <section class="planner-hero">
+    <span class="eyebrow">Personal finance · local only</span>
+    <h1>Financial Planner</h1>
+    <p class="planner-sub">A small, honest budget view plus a wishlist that actually asks whether you still want the things sitting on it, instead of letting them quietly rot there forever.</p>
+    <div class="lock-badge">🔒 <strong>Stored locally</strong> — nothing in this planner leaves your browser</div>
+  </section>
+
+  <!-- ===================================================
+       BUDGET OVERVIEW
+  ==================================================== -->
+  <section class="card-section" id="budget">
+    <div class="section-head">
+      <h2>Monthly budget</h2>
+      <span class="section-note">Saved automatically as you type</span>
+    </div>
+
+    <div class="stat-row">
+      <div class="stat-tile"><span class="stat-label">Income</span><span class="stat-value" id="statIncome">$0</span></div>
+      <div class="stat-tile"><span class="stat-label">Fixed expenses</span><span class="stat-value" id="statExpenses">$0</span></div>
+      <div class="stat-tile"><span class="stat-label">Left over</span><span class="stat-value" id="statLeftover">$0</span></div>
+      <div class="stat-tile"><span class="stat-label">Reserved for wishlist</span><span class="stat-value" id="statWishReserved">$0</span></div>
+      <div class="stat-tile"><span class="stat-label">Truly free</span><span class="stat-value" id="statTrulyFree">$0</span></div>
+    </div>
+
+    <div class="field-row">
+      <div class="field" style="max-width:220px;">
+        <label for="incomeInput">Monthly income</label>
+        <input type="number" id="incomeInput" min="0" step="0.01" placeholder="0.00">
+      </div>
+    </div>
+
+    <div class="field-row" style="margin-top:14px; margin-bottom:6px;">
+      <label style="font-family:var(--mono); font-size:10.5px; letter-spacing:.05em; text-transform:uppercase; color:var(--ink-faint);">Fixed expenses</label>
+    </div>
+    <div id="expenseRows"></div>
+    <button class="btn-ghost btn-small" id="addExpenseBtn">+ Add expense</button>
+  </section>
+
+  <!-- ===================================================
+       WISHLIST
+  ==================================================== -->
+  <section class="card-section" id="wishlist">
+    <div class="section-head">
+      <h2>Wishlist</h2>
+      <span class="section-note" id="wishlistCount">0 items</span>
+    </div>
+
+    <!-- Add / edit form -->
+    <form id="wishForm">
+      <div class="field-row">
+        <div class="field" style="flex:2 1 220px;">
+          <label for="wishName">What is it</label>
+          <input type="text" id="wishName" placeholder="e.g. mechanical keyboard" required>
+        </div>
+        <div class="field" style="max-width:150px;">
+          <label for="wishPrice">How much</label>
+          <input type="number" id="wishPrice" min="0" step="0.01" placeholder="0.00">
+        </div>
+        <div class="field" style="max-width:200px;">
+          <label for="wishCategory">Category</label>
+          <select id="wishCategory"></select>
+        </div>
+      </div>
+      <div class="btn-row">
+        <button type="submit" class="btn btn-small" id="wishSubmitBtn">Add to wishlist</button>
+        <button type="button" class="btn-ghost btn-small hidden" id="wishCancelEdit">Cancel edit</button>
+      </div>
+    </form>
+
+    <div style="height:20px;"></div>
+
+    <div class="control-pills" id="statusPills"></div>
+    <div class="control-pills" id="categoryPills"></div>
+
+    <div class="wishlist-grid" id="wishGrid"></div>
+    <p class="empty-note hidden" id="wishEmpty">Nothing here yet. Add the first thing you're thinking about buying.</p>
+  </section>
+
+</div></main>
+
+<!-- Footer is loaded from footer.html at runtime, see includeHTML() below -->
+<div id="site-footer"></div>
+
+<script>
+/* ================================
+   Partial loader — pulls header.html / footer.html into the page.
+   Edit those files to change the header/footer on every page
+   that includes this same loader block.
+================================ */
+async function includeHTML(url, targetId){
+  const target = document.getElementById(targetId);
+  try{
+    const res = await fetch(url);
+    if(!res.ok) throw new Error(`${url} responded ${res.status}`);
+    target.innerHTML = await res.text();
+  }catch(err){
+    console.error(`Could not load ${url}:`, err);
+    target.innerHTML = `<!-- failed to load ${url} -->`;
+  }
+}
+
+Promise.all([
+  includeHTML('header.html', 'site-header'),
+  includeHTML('footer.html', 'site-footer')
+]).then(() => {
+  const yearEl = document.getElementById('year');
+  if(yearEl) yearEl.textContent = new Date().getFullYear();
+  const page = location.pathname.split('/').pop() || 'index.html';
+  document.querySelectorAll('[data-match]').forEach(a => {
+    a.classList.toggle('current', a.getAttribute('data-match') === page);
+  });
+});
+
+/* =====================================================
+   LOCAL-ONLY NOTICE — same pattern as the rest of the site
+===================================================== */
+const localNotice = document.getElementById('localNotice');
+function closeLocalNotice(){
+  localNotice.classList.add('hidden');
+  try{ sessionStorage.setItem('corvus-planner-notice', '1'); }catch(e){}
+  // Only start the stale-item check-in queue once this notice is out of the way
+  setTimeout(runCheckinQueue, 300);
+}
+try{
+  if(sessionStorage.getItem('corvus-planner-notice') === '1'){
+    localNotice.classList.add('hidden');
+    setTimeout(runCheckinQueue, 300);
+  }
+}catch(e){}
+document.getElementById('localNoticeOk').addEventListener('click', closeLocalNotice);
+localNotice.addEventListener('click', e => { if(e.target === localNotice) closeLocalNotice(); });
+document.addEventListener('keydown', e => {
+  if(e.key === 'Escape' && !localNotice.classList.contains('hidden')) closeLocalNotice();
+});
+
+/* =====================================================
+   DATA — everything lives in localStorage, nothing else.
+===================================================== */
+const STORAGE_KEY = 'corvus-financial-planner-v1';
+const STALE_DAYS = 21; // how long an item can sit untouched before we check in on it
+
+const CATEGORIES = [
+  "Tech & Gadgets", "Clothing & Accessories", "Home & Living",
+  "Hobbies & Games", "Books & Media", "Travel & Experiences", "Other"
+];
+
+const STATUS_META = {
+  active:      { label: "Still want it",   color: "var(--accent)",                      bg: "var(--accent-glow)" },
+  bought:      { label: "Already bought",  color: "var(--status-catalogued, #6fae8f)",  bg: "var(--status-catalogued-bg, rgba(111,174,143,.12))" },
+  'not-wanted':{ label: "No longer wanted",color: "var(--ink-faint)",                    bg: "var(--panel)" }
+};
+
+function loadData(){
+  let data;
+  try{
+    data = JSON.parse(localStorage.getItem(STORAGE_KEY));
+  }catch(e){ data = null; }
+  if(!data || typeof data !== 'object'){
+    data = { budget: { income: 0, expenses: [] }, wishlist: [] };
+  }
+  if(!data.budget) data.budget = { income: 0, expenses: [] };
+  if(!Array.isArray(data.budget.expenses)) data.budget.expenses = [];
+  if(!Array.isArray(data.wishlist)) data.wishlist = [];
+  return data;
+}
+
+let data = loadData();
+let saveTimer = null;
+function save(){
+  clearTimeout(saveTimer);
+  saveTimer = setTimeout(() => {
+    try{ localStorage.setItem(STORAGE_KEY, JSON.stringify(data)); }catch(e){ console.error('Could not save planner data:', e); }
+  }, 250);
+}
+
+function uid(){ return 'w' + Date.now().toString(36) + Math.random().toString(36).slice(2, 7); }
+function formatMoney(n){
+  const num = Number(n) || 0;
+  return '$' + num.toLocaleString(undefined, { minimumFractionDigits: 2, maximumFractionDigits: 2 });
+}
+function formatDate(iso){
+  try{ return new Date(iso).toLocaleDateString('en-GB', { day: 'numeric', month: 'short', year: 'numeric' }); }
+  catch(e){ return iso; }
+}
+function daysSince(iso){
+  const then = new Date(iso).getTime();
+  if(Number.isNaN(then)) return 0;
+  return Math.floor((Date.now() - then) / (1000 * 60 * 60 * 24));
+}
+
+/* =====================================================
+   BUDGET
+===================================================== */
+const incomeInput = document.getElementById('incomeInput');
+const expenseRows = document.getElementById('expenseRows');
+const addExpenseBtn = document.getElementById('addExpenseBtn');
+
+function renderExpenses(){
+  expenseRows.innerHTML = data.budget.expenses.map(exp => `
+    <div class="expense-row" data-id="${exp.id}">
+      <div class="field"><input type="text" class="exp-name" placeholder="e.g. rent" value="${escapeAttr(exp.name)}"></div>
+      <div class="field" style="max-width:140px;"><input type="number" class="exp-amount" min="0" step="0.01" placeholder="0.00" value="${exp.amount || ''}"></div>
+      <button type="button" class="remove-x" title="Remove expense" aria-label="Remove expense">×</button>
+    </div>
+  `).join('');
+
+  expenseRows.querySelectorAll('.expense-row').forEach(row => {
+    const id = row.dataset.id;
+    row.querySelector('.exp-name').addEventListener('input', e => {
+      const exp = data.budget.expenses.find(x => x.id === id);
+      if(exp){ exp.name = e.target.value; save(); }
+    });
+    row.querySelector('.exp-amount').addEventListener('input', e => {
+      const exp = data.budget.expenses.find(x => x.id === id);
+      if(exp){ exp.amount = parseFloat(e.target.value) || 0; save(); updateBudgetStats(); }
+    });
+    row.querySelector('.remove-x').addEventListener('click', () => {
+      data.budget.expenses = data.budget.expenses.filter(x => x.id !== id);
+      save(); renderExpenses(); updateBudgetStats();
+    });
+  });
+}
+
+function updateBudgetStats(){
+  const income = Number(data.budget.income) || 0;
+  const totalExpenses = data.budget.expenses.reduce((sum, e) => sum + (Number(e.amount) || 0), 0);
+  const leftover = income - totalExpenses;
+  const wishReserved = data.wishlist.filter(w => w.status === 'active').reduce((sum, w) => sum + (Number(w.price) || 0), 0);
+  const trulyFree = leftover - wishReserved;
+
+  document.getElementById('statIncome').textContent = formatMoney(income);
+  document.getElementById('statExpenses').textContent = formatMoney(totalExpenses);
+  document.getElementById('statLeftover').textContent = formatMoney(leftover);
+  document.getElementById('statWishReserved').textContent = formatMoney(wishReserved);
+  document.getElementById('statTrulyFree').textContent = formatMoney(trulyFree);
+
+  const leftoverTile = document.getElementById('statLeftover').closest('.stat-tile');
+  leftoverTile.classList.toggle('warn', leftover < 0);
+  leftoverTile.classList.toggle('good', leftover >= 0);
+
+  const freeTile = document.getElementById('statTrulyFree').closest('.stat-tile');
+  freeTile.classList.toggle('warn', trulyFree < 0);
+  freeTile.classList.toggle('good', trulyFree >= 0);
+}
+
+incomeInput.value = data.budget.income || '';
+incomeInput.addEventListener('input', () => {
+  data.budget.income = parseFloat(incomeInput.value) || 0;
+  save(); updateBudgetStats();
+});
+
+addExpenseBtn.addEventListener('click', () => {
+  data.budget.expenses.push({ id: uid(), name: '', amount: 0 });
+  save(); renderExpenses();
+});
+
+function escapeAttr(str){
+  return String(str || '').replace(/&/g, '&amp;').replace(/"/g, '&quot;').replace(/</g, '&lt;');
+}
+function escapeHTML(str){
+  return String(str || '').replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;');
+}
+
+/* =====================================================
+   WISHLIST
+===================================================== */
+const wishCategorySelect = document.getElementById('wishCategory');
+wishCategorySelect.innerHTML = CATEGORIES.map(c => `<option value="${c}">${c}</option>`).join('');
+
+let statusFilter = 'all';
+let categoryFilter = 'all';
+let editingId = null;
+
+function renderPills(){
+  const statusOptions = [['all', 'All statuses'], ['active', 'Still want it'], ['bought', 'Already bought'], ['not-wanted', 'No longer wanted']];
+  document.getElementById('statusPills').innerHTML = statusOptions.map(([key, label]) =>
+    `<button type="button" class="pill ${statusFilter === key ? 'active' : ''}" data-status="${key}">${label}</button>`
+  ).join('');
+
+  const categoryOptions = [['all', 'All categories'], ...CATEGORIES.map(c => [c, c])];
+  document.getElementById('categoryPills').innerHTML = categoryOptions.map(([key, label]) =>
+    `<button type="button" class="pill ${categoryFilter === key ? 'active' : ''}" data-category="${key}">${label}</button>`
+  ).join('');
+
+  document.querySelectorAll('#statusPills .pill').forEach(btn => {
+    btn.addEventListener('click', () => { statusFilter = btn.dataset.status; renderPills(); renderWishlist(); });
+  });
+  document.querySelectorAll('#categoryPills .pill').forEach(btn => {
+    btn.addEventListener('click', () => { categoryFilter = btn.dataset.category; renderPills(); renderWishlist(); });
+  });
+}
+
+function renderWishlist(){
+  const items = data.wishlist.filter(w =>
+    (statusFilter === 'all' || w.status === statusFilter) &&
+    (categoryFilter === 'all' || w.category === categoryFilter)
+  ).sort((a, b) => new Date(b.addedAt) - new Date(a.addedAt));
+
+  const grid = document.getElementById('wishGrid');
+  const empty = document.getElementById('wishEmpty');
+
+  if(items.length === 0){
+    grid.innerHTML = '';
+    empty.classList.remove('hidden');
+  } else {
+    empty.classList.add('hidden');
+    grid.innerHTML = items.map(item => {
+      const meta = STATUS_META[item.status] || STATUS_META.active;
+      const stale = item.status === 'active' && daysSince(item.lastCheckedAt) >= STALE_DAYS;
+      return `
+        <div class="wish-card ${stale ? 'is-stale' : ''}" data-id="${item.id}">
+          <div class="wish-head">
+            <span class="wish-name">${escapeHTML(item.name)}</span>
+            <span class="wish-price">${formatMoney(item.price)}</span>
+          </div>
+          <div class="wish-meta">
+            <span class="status-badge" style="color:${meta.color};background:${meta.bg};">${meta.label}</span>
+            <span>${escapeHTML(item.category)}</span>
+            <span>Added ${formatDate(item.addedAt)}</span>
+          </div>
+          <div class="wish-actions">
+            ${item.status === 'active' ? `
+              <button type="button" class="btn-ghost btn-small" data-action="bought">Mark bought</button>
+              <button type="button" class="btn-ghost btn-small" data-action="not-wanted">Don't want anymore</button>
+            ` : `
+              <button type="button" class="btn-ghost btn-small" data-action="active">Back to active</button>
+            `}
+            <button type="button" class="btn-ghost btn-small" data-action="edit">Edit</button>
+            <button type="button" class="btn-ghost btn-small" data-action="delete">Delete</button>
+          </div>
+        </div>
+      `;
+    }).join('');
+  }
+
+  document.getElementById('wishlistCount').textContent =
+    `${data.wishlist.length} item${data.wishlist.length === 1 ? '' : 's'}`;
+
+  grid.querySelectorAll('.wish-card').forEach(card => {
+    const id = card.dataset.id;
+    card.querySelectorAll('button[data-action]').forEach(btn => {
+      btn.addEventListener('click', () => handleWishAction(id, btn.dataset.action));
+    });
+  });
+
+  updateBudgetStats();
+}
+
+function handleWishAction(id, action){
+  const item = data.wishlist.find(w => w.id === id);
+  if(!item) return;
+
+  if(action === 'delete'){
+    if(!confirm(`Remove "${item.name}" from the wishlist? This can't be undone.`)) return;
+    data.wishlist = data.wishlist.filter(w => w.id !== id);
+  } else if(action === 'edit'){
+    startEdit(item);
+    return;
+  } else {
+    // active / bought / not-wanted
+    item.status = action;
+    item.lastCheckedAt = new Date().toISOString();
+  }
+  save();
+  renderWishlist();
+}
+
+function startEdit(item){
+  editingId = item.id;
+  document.getElementById('wishName').value = item.name;
+  document.getElementById('wishPrice').value = item.price;
+  document.getElementById('wishCategory').value = item.category;
+  document.getElementById('wishSubmitBtn').textContent = 'Update item';
+  document.getElementById('wishCancelEdit').classList.remove('hidden');
+  document.getElementById('wishName').focus();
+  document.getElementById('wishForm').scrollIntoView({ behavior: 'smooth', block: 'center' });
+}
+
+function resetForm(){
+  editingId = null;
+  document.getElementById('wishForm').reset();
+  document.getElementById('wishSubmitBtn').textContent = 'Add to wishlist';
+  document.getElementById('wishCancelEdit').classList.add('hidden');
+}
+
+document.getElementById('wishCancelEdit').addEventListener('click', resetForm);
+
+document.getElementById('wishForm').addEventListener('submit', e => {
+  e.preventDefault();
+  const name = document.getElementById('wishName').value.trim();
+  const price = parseFloat(document.getElementById('wishPrice').value) || 0;
+  const category = document.getElementById('wishCategory').value;
+  if(!name) return;
+
+  if(editingId){
+    const item = data.wishlist.find(w => w.id === editingId);
+    if(item){ item.name = name; item.price = price; item.category = category; }
+  } else {
+    const now = new Date().toISOString();
+    data.wishlist.push({ id: uid(), name, price, category, status: 'active', addedAt: now, lastCheckedAt: now });
+  }
+  save();
+  resetForm();
+  renderWishlist();
+});
+
+/* =====================================================
+   STALE-ITEM CHECK-IN
+   Anything "active" and untouched for STALE_DAYS gets
+   queued here, one at a time, so old wishlist clutter
+   doesn't just sit there forever unexamined.
+===================================================== */
+const checkinOverlay = document.getElementById('checkinOverlay');
+const checkinItemName = document.getElementById('checkinItemName');
+let checkinQueue = [];
+
+function runCheckinQueue(){
+  checkinQueue = data.wishlist
+    .filter(w => w.status === 'active' && daysSince(w.lastCheckedAt) >= STALE_DAYS)
+    .map(w => w.id);
+  showNextCheckin();
+}
+
+function showNextCheckin(){
+  if(checkinQueue.length === 0){
+    checkinOverlay.classList.add('hidden');
+    return;
+  }
+  const id = checkinQueue[0];
+  const item = data.wishlist.find(w => w.id === id);
+  if(!item){ checkinQueue.shift(); showNextCheckin(); return; }
+  checkinItemName.textContent = item.name;
+  checkinOverlay.classList.remove('hidden');
+}
+
+function resolveCheckin(status){
+  const id = checkinQueue.shift();
+  const item = data.wishlist.find(w => w.id === id);
+  if(item){
+    item.status = status;
+    item.lastCheckedAt = new Date().toISOString();
+    save();
+    renderWishlist();
+  }
+  showNextCheckin();
+}
+
+document.getElementById('checkinStillWant').addEventListener('click', () => resolveCheckin('active'));
+document.getElementById('checkinBought').addEventListener('click', () => resolveCheckin('bought'));
+document.getElementById('checkinNotWanted').addEventListener('click', () => resolveCheckin('not-wanted'));
+
+/* =====================================================
+   INITIAL RENDER
+===================================================== */
+renderExpenses();
+renderPills();
+renderWishlist();
+updateBudgetStats();
+</script>
+</body>
+</html>
