@@ -8,27 +8,15 @@
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link href="https://fonts.googleapis.com/css2?family=Space+Grotesk:wght@400;500;700&family=JetBrains+Mono:wght@400;500&family=Inter:wght@400;500;600&display=swap" rel="stylesheet">
+<!-- Shared design system (tokens, header, footer, buttons, notice modal) — see styles.css -->
+<link rel="stylesheet" href="styles.css">
 <style>
   /* =====================================================
-     Root tokens — copied verbatim from the Corvus Archive
-     homepage so this page inherits the same identity.
+     Tokens specific to this page only — the Archive Log's
+     per-record status palette. Shared tokens (bg/ink/accent/
+     fonts/etc.) now live in styles.css.
   ===================================================== */
   :root{
-    --bg: #0a0b0d;
-    --bg-deep: #050506;
-    --panel: #15171b;
-    --panel-raised: #1b1e23;
-    --line: #262930;
-    --ink: #e9eaed;
-    --ink-dim: #8b8f98;
-    --ink-faint: #565a63;
-    --accent: #4a9eff;
-    --accent-dim: rgba(74, 158, 255, 0.25);
-    --accent-glow: rgba(74, 158, 255, 0.15);
-    --display: 'Space Grotesk', sans-serif;
-    --mono: 'JetBrains Mono', 'Courier New', monospace;
-    --sans: 'Inter', -apple-system, BlinkMacSystemFont, sans-serif;
-
     /* Status palette — same desaturated, low-contrast logic as the
        rest of the site. No status gets a "bright" color; each is a
        muted tint that still reads clearly against --panel. */
@@ -48,47 +36,7 @@
     --status-misplaced-bg: rgba(179, 103, 111, 0.12);
   }
 
-  *{ margin:0; padding:0; box-sizing:border-box; }
-  html{ scroll-behavior: smooth; }
-
-  body{
-    background: var(--bg);
-    color: var(--ink);
-    font-family: var(--sans);
-    overflow-x: hidden;
-    background-image: radial-gradient(ellipse 900px 500px at 50% 0%, var(--accent-glow), transparent 60%);
-    background-repeat: no-repeat;
-  }
-
-  a{ color: inherit; }
-  ::selection{ background: var(--accent-dim); color: var(--ink); }
   button{ font: inherit; }
-
-  /* ---------- Header (identical to homepage) ---------- */
-  header{
-    display:flex; justify-content:space-between; align-items:center;
-    padding: 26px clamp(20px, 5vw, 56px);
-    font-family: var(--mono);
-    font-size: 12px;
-    letter-spacing: 0.08em;
-    color: var(--ink-dim);
-  }
-
-  .brand{
-    display:flex; align-items:center; gap:10px;
-    color: var(--ink);
-    font-family: var(--display);
-    font-weight: 700;
-    font-size: 15px;
-    letter-spacing: 0.02em;
-    text-decoration: none;
-  }
-  .brand .crow-mark{ font-size: 18px; }
-
-  header nav{ display:flex; gap: 22px; }
-  header nav a{ text-decoration:none; color: var(--ink-dim); transition: color 0.15s ease; }
-  header nav a:hover{ color: var(--accent); }
-  header nav a.current{ color: var(--accent); }
 
   main{ padding: 0 clamp(20px, 5vw, 56px); }
 
@@ -512,23 +460,7 @@
      near the bottom of this document. */
 
   /* ---------- Footer (identical to homepage) ---------- */
-  footer{
-    border-top: 1px solid var(--line);
-    padding: 24px clamp(20px, 5vw, 56px) 30px;
-    display:flex; justify-content:space-between; align-items:center;
-    font-family: var(--mono);
-    font-size: 11px;
-    color: var(--ink-faint);
-    letter-spacing: 0.06em;
-    flex-wrap: wrap;
-    gap: 10px;
-  }
-  footer .foot-links{ display:flex; gap: 18px; }
-  footer .foot-links a{ text-decoration:none; color: var(--ink-faint); transition: color 0.15s ease; }
-  footer .foot-links a:hover{ color: var(--accent); }
-
   @media (max-width: 640px){
-    header{ flex-direction:column; gap: 14px; align-items:flex-start; }
     .detail-row{ flex-direction: column; gap: 2px; }
     .detail-row .detail-value{ text-align: left; }
     .status-widget{ right: 14px; bottom: 14px; }
