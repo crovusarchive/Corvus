@@ -92,12 +92,24 @@
   /* ---------- Budget expenses list ---------- */
   .expense-row{ display:flex; gap: 8px; align-items:center; margin-bottom: 8px; }
   .expense-row .field{ flex: 1 1 auto; }
+  .expense-row .field.cat{ max-width: 170px; }
+  .expense-row .field.amt{ max-width: 120px; }
   .remove-x{
     background:none; border:none; color: var(--ink-faint); cursor:pointer;
     font-size: 16px; line-height:1; padding: 6px 8px; border-radius: 6px;
     transition: color .15s ease, background .15s ease;
   }
   .remove-x:hover{ color: var(--status-misplaced, #b3676f); background: var(--bg); }
+
+  .expense-breakdown{
+    display:flex; flex-wrap:wrap; gap: 8px; margin: 14px 0 4px;
+  }
+  .expense-chip{
+    font-family: var(--mono); font-size: 10.5px; color: var(--ink-dim);
+    background: var(--panel-raised); border: 1px solid var(--line);
+    padding: 5px 11px; border-radius: 999px;
+  }
+  .expense-chip b{ color: var(--ink); }
 
   /* ---------- Wishlist filter pills ---------- */
   .control-pills{ display:flex; flex-wrap:wrap; gap: 8px; margin-bottom: 18px; }
@@ -133,6 +145,22 @@
   /* ---------- Check-in modal (reuses .notice-card chrome from styles.css) ---------- */
   #checkinOverlay .notice-card{ max-width: 420px; }
   .checkin-item-name{ color: var(--ink); font-weight: 600; }
+  .checkin-snooze-note{ font-size: 0.78rem; color: var(--ink-faint); text-align:center; margin-top: 2px; }
+
+  /* ---------- Data / backup section ---------- */
+  .data-group{
+    border: 1px solid var(--line); border-radius: 8px;
+    padding: 16px; margin-bottom: 14px; background: var(--panel-raised);
+  }
+  .data-group h3{ font-family: var(--display); font-size: 0.98rem; margin-bottom: 6px; }
+  .data-group p{ color: var(--ink-dim); font-size: 0.85rem; line-height:1.6; margin-bottom: 12px; }
+  .data-msg{
+    font-family: var(--mono); font-size: 11.5px; padding: 10px 14px; border-radius: 6px;
+    margin-bottom: 16px; display:none;
+  }
+  .data-msg.show{ display:block; }
+  .data-msg.ok{ color: var(--status-catalogued, #6fae8f); background: var(--status-catalogued-bg, rgba(111,174,143,.12)); }
+  .data-msg.error{ color: var(--status-misplaced, #b3676f); background: var(--status-misplaced-bg, rgba(179,103,111,.12)); }
 
   @media (max-width: 640px){
     .stat-row{ grid-template-columns: repeat(2, 1fr); }
@@ -162,7 +190,9 @@
       <button class="btn" id="checkinStillWant">Still want it →</button>
       <button class="btn-ghost" id="checkinBought">Already bought it</button>
       <button class="btn-ghost" id="checkinNotWanted">Not really anymore</button>
+      <button class="btn-ghost" id="checkinSnooze">Remind me in 2 weeks</button>
     </div>
+    <p class="checkin-snooze-note">Snoozing just delays the next check-in — it won't touch the item's status.</p>
   </div>
 </div>
 
@@ -207,6 +237,7 @@
     </div>
     <div id="expenseRows"></div>
     <button class="btn-ghost btn-small" id="addExpenseBtn">+ Add expense</button>
+    <div class="expense-breakdown" id="expenseBreakdown"></div>
   </section>
 
   <!-- ===================================================
@@ -247,6 +278,38 @@
 
     <div class="wishlist-grid" id="wishGrid"></div>
     <p class="empty-note hidden" id="wishEmpty">Nothing here yet. Add the first thing you're thinking about buying.</p>
+  </section>
+
+  <!-- ===================================================
+       BACKUP & IMPORT
+  ==================================================== -->
+  <section class="card-section" id="data">
+    <div class="section-head">
+      <h2>Backup &amp; import</h2>
+      <span class="section-note">Everything below stays on this device too</span>
+    </div>
+
+    <p class="data-msg" id="dataMsg"></p>
+
+    <div class="data-group">
+      <h3>Full backup (JSON)</h3>
+      <p>An exact copy of everything — budget and wishlist, including dates. Best for backing up before clearing your browser, or moving to another device yourself.</p>
+      <div class="btn-row">
+        <button type="button" class="btn-ghost btn-small" id="exportJsonBtn">Export JSON</button>
+        <button type="button" class="btn-ghost btn-small" id="importJsonBtn">Import JSON</button>
+        <input type="file" id="importJsonFile" accept="application/json,.json" class="hidden">
+      </div>
+    </div>
+
+    <div class="data-group">
+      <h3>Excel (.xlsx)</h3>
+      <p>Exports a workbook with a "Wishlist" sheet (Name, Price, Category, Status, Added Date) and a "Budget" sheet (Type, Name, Amount, Category) — edit it in Excel/Sheets and re-import. Importing <strong>adds new rows and updates existing ones by matching name</strong>; it won't delete anything that's missing from the file. Exporting with nothing saved yet gives you a blank template with the right columns.</p>
+      <div class="btn-row">
+        <button type="button" class="btn-ghost btn-small" id="exportExcelBtn">Export Excel (.xlsx)</button>
+        <button type="button" class="btn-ghost btn-small" id="importExcelBtn">Import Excel (.xlsx)</button>
+        <input type="file" id="importExcelFile" accept=".xlsx,.xls" class="hidden">
+      </div>
+    </div>
   </section>
 
 </div></main>
@@ -317,6 +380,13 @@ const CATEGORIES = [
   "Hobbies & Games", "Books & Media", "Travel & Experiences", "Other"
 ];
 
+const EXPENSE_CATEGORIES = [
+  "Housing", "Utilities", "Food & Groceries", "Transport",
+  "Subscriptions", "Debt & Loans", "Health", "Other"
+];
+
+const SNOOZE_DAYS = 14; // how long "remind me later" delays the next check-in
+
 const STATUS_META = {
   active:      { label: "Still want it",   color: "var(--accent)",                      bg: "var(--accent-glow)" },
   bought:      { label: "Already bought",  color: "var(--status-catalogued, #6fae8f)",  bg: "var(--status-catalogued-bg, rgba(111,174,143,.12))" },
@@ -334,6 +404,9 @@ function loadData(){
   if(!data.budget) data.budget = { income: 0, expenses: [] };
   if(!Array.isArray(data.budget.expenses)) data.budget.expenses = [];
   if(!Array.isArray(data.wishlist)) data.wishlist = [];
+  // Backfill fields for data saved before categories/snoozing existed.
+  data.budget.expenses.forEach(e => { if(!e.category) e.category = 'Other'; });
+  data.wishlist.forEach(w => { if(w.snoozedUntil === undefined) w.snoozedUntil = null; });
   return data;
 }
 
@@ -360,6 +433,24 @@ function daysSince(iso){
   if(Number.isNaN(then)) return 0;
   return Math.floor((Date.now() - then) / (1000 * 60 * 60 * 24));
 }
+function addDays(iso, n){
+  const d = new Date(iso);
+  d.setDate(d.getDate() + n);
+  return d;
+}
+// An "active" item is due for a check-in once STALE_DAYS have passed since it
+// was last confirmed — unless it's been snoozed, in which case snoozedUntil
+// (not lastCheckedAt) decides when it comes back up.
+function isDueForCheckin(item){
+  if(item.status !== 'active') return false;
+  if(item.snoozedUntil) return Date.now() >= new Date(item.snoozedUntil).getTime();
+  return daysSince(item.lastCheckedAt) >= STALE_DAYS;
+}
+function parseMaybeDate(val){
+  if(val instanceof Date && !Number.isNaN(val.getTime())) return val.toISOString();
+  const d = new Date(val);
+  return Number.isNaN(d.getTime()) ? new Date().toISOString() : d.toISOString();
+}
 
 /* =====================================================
    BUDGET
@@ -372,7 +463,12 @@ function renderExpenses(){
   expenseRows.innerHTML = data.budget.expenses.map(exp => `
     <div class="expense-row" data-id="${exp.id}">
       <div class="field"><input type="text" class="exp-name" placeholder="e.g. rent" value="${escapeAttr(exp.name)}"></div>
-      <div class="field" style="max-width:140px;"><input type="number" class="exp-amount" min="0" step="0.01" placeholder="0.00" value="${exp.amount || ''}"></div>
+      <div class="field amt"><input type="number" class="exp-amount" min="0" step="0.01" placeholder="0.00" value="${exp.amount || ''}"></div>
+      <div class="field cat">
+        <select class="exp-category">
+          ${EXPENSE_CATEGORIES.map(c => `<option value="${c}" ${exp.category === c ? 'selected' : ''}>${c}</option>`).join('')}
+        </select>
+      </div>
       <button type="button" class="remove-x" title="Remove expense" aria-label="Remove expense">×</button>
     </div>
   `).join('');
@@ -387,11 +483,27 @@ function renderExpenses(){
       const exp = data.budget.expenses.find(x => x.id === id);
       if(exp){ exp.amount = parseFloat(e.target.value) || 0; save(); updateBudgetStats(); }
     });
+    row.querySelector('.exp-category').addEventListener('change', e => {
+      const exp = data.budget.expenses.find(x => x.id === id);
+      if(exp){ exp.category = e.target.value; save(); updateBudgetStats(); }
+    });
     row.querySelector('.remove-x').addEventListener('click', () => {
       data.budget.expenses = data.budget.expenses.filter(x => x.id !== id);
       save(); renderExpenses(); updateBudgetStats();
     });
   });
+}
+
+function renderExpenseBreakdown(){
+  const byCategory = {};
+  data.budget.expenses.forEach(exp => {
+    const cat = exp.category || 'Other';
+    byCategory[cat] = (byCategory[cat] || 0) + (Number(exp.amount) || 0);
+  });
+  const entries = Object.entries(byCategory).filter(([, total]) => total > 0).sort((a, b) => b[1] - a[1]);
+  document.getElementById('expenseBreakdown').innerHTML = entries.map(([cat, total]) =>
+    `<span class="expense-chip">${escapeHTML(cat)}: <b>${formatMoney(total)}</b></span>`
+  ).join('');
 }
 
 function updateBudgetStats(){
@@ -414,6 +526,8 @@ function updateBudgetStats(){
   const freeTile = document.getElementById('statTrulyFree').closest('.stat-tile');
   freeTile.classList.toggle('warn', trulyFree < 0);
   freeTile.classList.toggle('good', trulyFree >= 0);
+
+  renderExpenseBreakdown();
 }
 
 incomeInput.value = data.budget.income || '';
@@ -423,8 +537,8 @@ incomeInput.addEventListener('input', () => {
 });
 
 addExpenseBtn.addEventListener('click', () => {
-  data.budget.expenses.push({ id: uid(), name: '', amount: 0 });
-  save(); renderExpenses();
+  data.budget.expenses.push({ id: uid(), name: '', amount: 0, category: 'Other' });
+  save(); renderExpenses(); updateBudgetStats();
 });
 
 function escapeAttr(str){
@@ -450,7 +564,12 @@ function renderPills(){
     `<button type="button" class="pill ${statusFilter === key ? 'active' : ''}" data-status="${key}">${label}</button>`
   ).join('');
 
-  const categoryOptions = [['all', 'All categories'], ...CATEGORIES.map(c => [c, c])];
+  // Union of the standard categories and any extra ones that came in via
+  // import (Excel/JSON can introduce categories not in the fixed list).
+  const extraCategories = [...new Set(data.wishlist.map(w => w.category))]
+    .filter(c => c && !CATEGORIES.includes(c));
+  const allCategories = [...CATEGORIES, ...extraCategories];
+  const categoryOptions = [['all', 'All categories'], ...allCategories.map(c => [c, c])];
   document.getElementById('categoryPills').innerHTML = categoryOptions.map(([key, label]) =>
     `<button type="button" class="pill ${categoryFilter === key ? 'active' : ''}" data-category="${key}">${label}</button>`
   ).join('');
@@ -479,7 +598,7 @@ function renderWishlist(){
     empty.classList.add('hidden');
     grid.innerHTML = items.map(item => {
       const meta = STATUS_META[item.status] || STATUS_META.active;
-      const stale = item.status === 'active' && daysSince(item.lastCheckedAt) >= STALE_DAYS;
+      const stale = isDueForCheckin(item);
       return `
         <div class="wish-card ${stale ? 'is-stale' : ''}" data-id="${item.id}">
           <div class="wish-head">
@@ -533,6 +652,7 @@ function handleWishAction(id, action){
     // active / bought / not-wanted
     item.status = action;
     item.lastCheckedAt = new Date().toISOString();
+    item.snoozedUntil = null;
   }
   save();
   renderWishlist();
@@ -570,7 +690,7 @@ document.getElementById('wishForm').addEventListener('submit', e => {
     if(item){ item.name = name; item.price = price; item.category = category; }
   } else {
     const now = new Date().toISOString();
-    data.wishlist.push({ id: uid(), name, price, category, status: 'active', addedAt: now, lastCheckedAt: now });
+    data.wishlist.push({ id: uid(), name, price, category, status: 'active', addedAt: now, lastCheckedAt: now, snoozedUntil: null });
   }
   save();
   resetForm();
@@ -588,9 +708,7 @@ const checkinItemName = document.getElementById('checkinItemName');
 let checkinQueue = [];
 
 function runCheckinQueue(){
-  checkinQueue = data.wishlist
-    .filter(w => w.status === 'active' && daysSince(w.lastCheckedAt) >= STALE_DAYS)
-    .map(w => w.id);
+  checkinQueue = data.wishlist.filter(isDueForCheckin).map(w => w.id);
   showNextCheckin();
 }
 
@@ -612,6 +730,20 @@ function resolveCheckin(status){
   if(item){
     item.status = status;
     item.lastCheckedAt = new Date().toISOString();
+    item.snoozedUntil = null;
+    save();
+    renderWishlist();
+  }
+  showNextCheckin();
+}
+
+function snoozeCheckin(){
+  const id = checkinQueue.shift();
+  const item = data.wishlist.find(w => w.id === id);
+  if(item){
+    // Status and lastCheckedAt are untouched — snoozedUntil alone decides
+    // when this item comes back up for a check-in.
+    item.snoozedUntil = addDays(new Date().toISOString(), SNOOZE_DAYS).toISOString();
     save();
     renderWishlist();
   }
@@ -621,6 +753,215 @@ function resolveCheckin(status){
 document.getElementById('checkinStillWant').addEventListener('click', () => resolveCheckin('active'));
 document.getElementById('checkinBought').addEventListener('click', () => resolveCheckin('bought'));
 document.getElementById('checkinNotWanted').addEventListener('click', () => resolveCheckin('not-wanted'));
+document.getElementById('checkinSnooze').addEventListener('click', snoozeCheckin);
+
+/* =====================================================
+   BACKUP & IMPORT
+===================================================== */
+const dataMsg = document.getElementById('dataMsg');
+function showDataMsg(text, isError){
+  dataMsg.textContent = text;
+  dataMsg.classList.add('show');
+  dataMsg.classList.toggle('error', !!isError);
+  dataMsg.classList.toggle('ok', !isError);
+}
+
+function todayStamp(){
+  return new Date().toISOString().slice(0, 10);
+}
+function downloadBlob(blob, filename){
+  const url = URL.createObjectURL(blob);
+  const a = document.createElement('a');
+  a.href = url; a.download = filename;
+  document.body.appendChild(a); a.click(); a.remove();
+  setTimeout(() => URL.revokeObjectURL(url), 1000);
+}
+
+/* ---------- JSON: exact backup / restore ---------- */
+document.getElementById('exportJsonBtn').addEventListener('click', () => {
+  const blob = new Blob([JSON.stringify(data, null, 2)], { type: 'application/json' });
+  downloadBlob(blob, `corvus-financial-planner-${todayStamp()}.json`);
+  showDataMsg('Exported your full backup as JSON.', false);
+});
+
+document.getElementById('importJsonBtn').addEventListener('click', () => {
+  document.getElementById('importJsonFile').click();
+});
+document.getElementById('importJsonFile').addEventListener('change', e => {
+  const file = e.target.files[0];
+  e.target.value = ''; // allow re-selecting the same file later
+  if(!file) return;
+  const reader = new FileReader();
+  reader.onload = () => {
+    let parsed;
+    try{ parsed = JSON.parse(reader.result); }
+    catch(err){ showDataMsg('That file is not valid JSON — nothing was changed.', true); return; }
+    if(!parsed || typeof parsed !== 'object' || !parsed.budget || !Array.isArray(parsed.wishlist)){
+      showDataMsg("That JSON doesn't look like a planner backup — nothing was changed.", true);
+      return;
+    }
+    if(!confirm('Import this JSON backup? This replaces everything currently saved here.')) return;
+    data = loadDataFrom(parsed);
+    save();
+    renderExpenses(); renderPills(); renderWishlist(); updateBudgetStats();
+    incomeInput.value = data.budget.income || '';
+    showDataMsg('Backup imported — replaced everything currently saved here.', false);
+  };
+  reader.readAsText(file);
+});
+
+function loadDataFrom(raw){
+  const out = { budget: { income: 0, expenses: [] }, wishlist: [] };
+  if(raw.budget){
+    out.budget.income = Number(raw.budget.income) || 0;
+    if(Array.isArray(raw.budget.expenses)){
+      out.budget.expenses = raw.budget.expenses.map(e => ({
+        id: e.id || uid(), name: String(e.name || ''), amount: Number(e.amount) || 0,
+        category: e.category || 'Other'
+      }));
+    }
+  }
+  if(Array.isArray(raw.wishlist)){
+    out.wishlist = raw.wishlist.map(w => ({
+      id: w.id || uid(),
+      name: String(w.name || 'Untitled'),
+      price: Number(w.price) || 0,
+      category: w.category || 'Other',
+      status: STATUS_META[w.status] ? w.status : 'active',
+      addedAt: w.addedAt || new Date().toISOString(),
+      lastCheckedAt: w.lastCheckedAt || w.addedAt || new Date().toISOString(),
+      snoozedUntil: w.snoozedUntil || null
+    }));
+  }
+  return out;
+}
+
+/* ---------- Excel: human-editable template ---------- */
+const STATUS_LABEL_TO_KEY = {
+  'still want it': 'active', 'active': 'active',
+  'already bought': 'bought', 'bought': 'bought',
+  'no longer wanted': 'not-wanted', 'not wanted': 'not-wanted', 'not-wanted': 'not-wanted'
+};
+
+let sheetJsLoadPromise = null;
+function loadSheetJS(){
+  if(window.XLSX) return Promise.resolve();
+  if(sheetJsLoadPromise) return sheetJsLoadPromise;
+  sheetJsLoadPromise = new Promise((resolve, reject) => {
+    const script = document.createElement('script');
+    script.src = 'https://cdn.jsdelivr.net/npm/xlsx@0.18.5/dist/xlsx.full.min.js';
+    script.onload = () => resolve();
+    script.onerror = () => reject(new Error('Could not load the Excel library (are you offline?)'));
+    document.head.appendChild(script);
+  });
+  return sheetJsLoadPromise;
+}
+
+document.getElementById('exportExcelBtn').addEventListener('click', async () => {
+  try{
+    await loadSheetJS();
+  }catch(err){
+    showDataMsg(err.message, true);
+    return;
+  }
+  const wishRows = [["Name", "Price", "Category", "Status", "Added Date"]];
+  data.wishlist.forEach(w => {
+    wishRows.push([w.name, w.price, w.category, (STATUS_META[w.status] || STATUS_META.active).label, formatDate(w.addedAt)]);
+  });
+
+  const budgetRows = [["Type", "Name", "Amount", "Category"]];
+  budgetRows.push(["Income", "Monthly Income", data.budget.income || 0, ""]);
+  data.budget.expenses.forEach(e => {
+    budgetRows.push(["Expense", e.name, e.amount, e.category || 'Other']);
+  });
+
+  const wb = XLSX.utils.book_new();
+  XLSX.utils.book_append_sheet(wb, XLSX.utils.aoa_to_sheet(wishRows), "Wishlist");
+  XLSX.utils.book_append_sheet(wb, XLSX.utils.aoa_to_sheet(budgetRows), "Budget");
+  XLSX.writeFile(wb, `corvus-financial-planner-${todayStamp()}.xlsx`);
+  showDataMsg('Exported an Excel workbook — this doubles as the import template.', false);
+});
+
+document.getElementById('importExcelBtn').addEventListener('click', () => {
+  document.getElementById('importExcelFile').click();
+});
+document.getElementById('importExcelFile').addEventListener('change', async e => {
+  const file = e.target.files[0];
+  e.target.value = '';
+  if(!file) return;
+
+  try{ await loadSheetJS(); }
+  catch(err){ showDataMsg(err.message, true); return; }
+
+  let buf;
+  try{ buf = await file.arrayBuffer(); }
+  catch(err){ showDataMsg('Could not read that file.', true); return; }
+
+  let wb;
+  try{ wb = XLSX.read(buf, { type: 'array', cellDates: true }); }
+  catch(err){ showDataMsg("That doesn't look like a valid Excel file.", true); return; }
+
+  const findSheet = (name) => wb.Sheets[wb.SheetNames.find(n => n.toLowerCase() === name)] || null;
+  const wishSheet = findSheet('wishlist') || wb.Sheets[wb.SheetNames[0]];
+  const budgetSheet = findSheet('budget');
+
+  let wishAdded = 0, wishUpdated = 0, expAdded = 0, expUpdated = 0, incomeSet = false;
+
+  if(wishSheet){
+    const rows = XLSX.utils.sheet_to_json(wishSheet, { defval: '' });
+    rows.forEach(row => {
+      const name = String(row['Name'] || row['name'] || '').trim();
+      if(!name) return;
+      const price = Number(row['Price'] ?? row['price']) || 0;
+      const category = String(row['Category'] || row['category'] || 'Other').trim() || 'Other';
+      const statusRaw = String(row['Status'] || row['status'] || 'active').trim().toLowerCase();
+      const status = STATUS_LABEL_TO_KEY[statusRaw] || 'active';
+      const addedAt = parseMaybeDate(row['Added Date'] ?? row['added date'] ?? new Date());
+
+      const existing = data.wishlist.find(w => w.name.trim().toLowerCase() === name.toLowerCase());
+      if(existing){
+        existing.price = price; existing.category = category; existing.status = status;
+        existing.lastCheckedAt = new Date().toISOString();
+        wishUpdated++;
+      } else {
+        data.wishlist.push({
+          id: uid(), name, price, category, status,
+          addedAt, lastCheckedAt: new Date().toISOString(), snoozedUntil: null
+        });
+        wishAdded++;
+      }
+    });
+  }
+
+  if(budgetSheet){
+    const rows = XLSX.utils.sheet_to_json(budgetSheet, { defval: '' });
+    rows.forEach(row => {
+      const type = String(row['Type'] || row['type'] || '').trim().toLowerCase();
+      const name = String(row['Name'] || row['name'] || '').trim();
+      const amount = Number(row['Amount'] ?? row['amount']) || 0;
+      const category = String(row['Category'] || row['category'] || 'Other').trim() || 'Other';
+
+      if(type === 'income'){
+        data.budget.income = amount;
+        incomeSet = true;
+      } else if(type === 'expense' && name){
+        const existing = data.budget.expenses.find(x => x.name.trim().toLowerCase() === name.toLowerCase());
+        if(existing){ existing.amount = amount; existing.category = category; expUpdated++; }
+        else { data.budget.expenses.push({ id: uid(), name, amount, category }); expAdded++; }
+      }
+    });
+  }
+
+  save();
+  renderExpenses(); renderPills(); renderWishlist(); updateBudgetStats();
+  incomeInput.value = data.budget.income || '';
+
+  const parts = [];
+  if(wishAdded || wishUpdated) parts.push(`${wishAdded} wishlist item${wishAdded === 1 ? '' : 's'} added, ${wishUpdated} updated`);
+  if(expAdded || expUpdated) parts.push(`${expAdded} expense${expAdded === 1 ? '' : 's'} added, ${expUpdated} updated`);
+  if(incomeSet) parts.push('income updated');
+  showDataMsg(parts.length ? `Imported: ${parts.join(' · ')}.` : 'Nothing recognizable was found in that file.', parts.length === 0);
+});
 
 /* =====================================================
    INITIAL RENDER
